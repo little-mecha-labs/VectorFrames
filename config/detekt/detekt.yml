@@ -33,6 +33,8 @@ style:
     ignoreAnnotated: ['Preview']
   ReturnCount:
     max: 3
+    # Early-exit `?: return` guards don't count.
+    excludeGuardClauses: true
   ThrowsCount:
     # File readers validate several conditions up front.
     max: 4

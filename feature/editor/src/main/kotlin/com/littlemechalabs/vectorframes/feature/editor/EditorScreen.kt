@@ -22,14 +22,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.littlemechalabs.vectorframes.core.geometry.Vec2
+import com.littlemechalabs.vectorframes.core.geometry.Viewport
+import com.littlemechalabs.vectorframes.core.input.InputListener
+import com.littlemechalabs.vectorframes.core.input.Modifiers
+import com.littlemechalabs.vectorframes.core.input.PenEvent
 import com.littlemechalabs.vectorframes.core.model.Document
 import com.littlemechalabs.vectorframes.core.render.DocumentCanvasView
 import com.littlemechalabs.vectorframes.core.ui.Handedness
@@ -43,6 +51,12 @@ data class EditorActions(
     val onRedo: () -> Unit = {},
     val onSelectTool: (Tool) -> Unit = {},
     val onInsert: (WireframeItem) -> Unit = {},
+    val onPen: (PenEvent) -> Unit = {},
+    val onHover: (Vec2?) -> Unit = {},
+    /** Zoom and the hit slop in screen pixels, so tools can keep pen precision constant. */
+    val onViewportChanged: (zoom: Double, slopPx: Double) -> Unit = { _, _ -> },
+    val onToggleShift: () -> Unit = {},
+    val onToggleAlt: () -> Unit = {},
 )
 
 /**
@@ -63,8 +77,8 @@ fun EditorScreen(
         Row(Modifier.fillMaxSize()) {
             val panes: List<@Composable RowScope.() -> Unit> =
                 listOf(
-                    { ModifierStrip(actions) },
-                    { DocumentCanvas(state.document, Modifier.weight(1f)) },
+                    { ModifierStrip(state.stripModifiers, actions) },
+                    { DocumentCanvas(state, actions, rightHanded, Modifier.weight(1f)) },
                     { ToolRail(state.tool, actions.onSelectTool) },
                     { SidePanel(state.document, actions.onInsert) },
                 )
@@ -93,18 +107,21 @@ private fun TopBar(
     }
 }
 
-/** Thumb-reachable modifiers on the off-hand edge (INP-06). Hold-to-apply arrives with input routing. */
+/** Thumb-reachable modifiers on the off-hand edge (INP-06). Shift and Alt latch until tapped again. */
 @Composable
-private fun ModifierStrip(actions: EditorActions) {
+private fun ModifierStrip(
+    modifiers: Modifiers,
+    actions: EditorActions,
+) {
     Column(
         Modifier.width(64.dp).fillMaxHeight().testTag("modifier-strip"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.weight(1f))
-        StripButton("⇧", "Shift") {}
-        StripButton("⌥", "Alt") {}
-        StripButton("↶", "Undo", actions.onUndo)
-        StripButton("↷", "Redo", actions.onRedo)
+        StripButton("⇧", "Shift", modifiers.shift, actions.onToggleShift)
+        StripButton("⌥", "Alt", modifiers.alt, actions.onToggleAlt)
+        StripButton("↶", "Undo", false, actions.onUndo)
+        StripButton("↷", "Redo", false, actions.onRedo)
         Spacer(Modifier.weight(1f))
     }
 }
@@ -113,26 +130,69 @@ private fun ModifierStrip(actions: EditorActions) {
 private fun StripButton(
     glyph: String,
     description: String,
+    active: Boolean,
     onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick, modifier = Modifier.size(56.dp).semantics { contentDescription = description }) {
-        Text(glyph, style = MaterialTheme.typography.titleLarge)
+    TextButton(
+        onClick = onClick,
+        modifier =
+            Modifier.size(56.dp).semantics {
+                contentDescription = description
+                selected = active
+            },
+    ) {
+        Text(
+            glyph,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (active) VectorFramesColors.Selection else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
 @Composable
 private fun DocumentCanvas(
-    document: Document?,
+    state: EditorUiState,
+    actions: EditorActions,
+    rightHanded: Boolean,
     modifier: Modifier,
 ) {
+    val currentActions by rememberUpdatedState(actions)
+    val slopPx = with(LocalDensity.current) { HIT_SLOP.toPx().toDouble() }
     Box(modifier.fillMaxHeight().testTag("canvas")) {
         AndroidView(
-            factory = { context -> DocumentCanvasView(context) },
-            update = { view -> view.document = document },
+            factory = { context ->
+                DocumentCanvasView(context).apply {
+                    listener =
+                        object : InputListener {
+                            override fun onPen(event: PenEvent) = currentActions.onPen(event)
+
+                            override fun onHover(document: Vec2?) = currentActions.onHover(document)
+
+                            override fun onViewportChanged(viewport: Viewport) =
+                                currentActions.onViewportChanged(
+                                    viewport.zoom,
+                                    slopPx,
+                                )
+
+                            override fun onUndoGesture() = currentActions.onUndo()
+
+                            override fun onRedoGesture() = currentActions.onRedo()
+                        }
+                }
+            },
+            update = { view ->
+                view.document = state.document
+                view.overlay = state.overlay
+                view.stripModifiers = state.stripModifiers
+                view.rightHanded = rightHanded
+            },
             modifier = Modifier.fillMaxSize(),
         )
     }
 }
+
+/** Pen hit slop on screen, whatever the zoom. */
+private val HIT_SLOP = 8.dp
 
 @Composable
 private fun ToolRail(

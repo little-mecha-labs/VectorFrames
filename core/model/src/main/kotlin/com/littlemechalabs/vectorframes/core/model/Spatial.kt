@@ -94,7 +94,7 @@ private fun Document.hitAmong(
         }
     }
 
-private fun Document.contains(
+internal fun Document.contains(
     id: NodeId,
     point: Vec2,
     tolerance: Double,

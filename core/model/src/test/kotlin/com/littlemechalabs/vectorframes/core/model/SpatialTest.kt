@@ -72,3 +72,27 @@ class SpatialTest {
         assertThat(hidden.hitTest(pageId, Vec2(130.0, 760.0))).isNull()
     }
 }
+
+class MoveHelpersTest {
+    private val scaledFrame =
+        SetTransform(
+            frameId,
+            Affine.translate(100.0, 0.0) * Affine.scale(2.0),
+        ).apply(Fixtures.populated)
+
+    @Test
+    fun `moving a nested node converts the page delta into its parent's space`() {
+        // The frame is scaled 2×, so a 20-unit page move is 10 units inside the frame.
+        val moved = scaledFrame.transformMovedBy(rectId, Vec2(20.0, 0.0))
+        assertThat(moved).isEqualTo(Affine.translate(30.0, 700.0))
+        assertThat(scaledFrame.transformMovedBy(frameId, Vec2(5.0, 5.0)))
+            .isEqualTo(Affine.translate(105.0, 5.0) * Affine.scale(2.0))
+    }
+
+    @Test
+    fun `frame lookup finds top-level frames only`() {
+        assertThat(scaledFrame.frameAt(pageId, Vec2(150.0, 100.0))).isEqualTo(frameId)
+        assertThat(scaledFrame.frameAt(pageId, Vec2(50.0, 100.0))).isNull()
+        assertThat(scaledFrame.parentWorldTransform(frameId)).isEqualTo(Affine.Identity)
+    }
+}

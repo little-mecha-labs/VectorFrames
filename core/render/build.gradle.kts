@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     api(projects.core.model)
+    api(projects.core.input)
 }

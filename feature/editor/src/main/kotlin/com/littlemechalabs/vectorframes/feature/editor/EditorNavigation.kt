@@ -25,6 +25,11 @@ fun NavGraphBuilder.editorScreen(onBack: () -> Unit) {
                     onRedo = viewModel::redo,
                     onSelectTool = viewModel::selectTool,
                     onInsert = viewModel::insert,
+                    onPen = viewModel::onPen,
+                    onHover = viewModel::onHover,
+                    onViewportChanged = viewModel::onViewportChanged,
+                    onToggleShift = viewModel::toggleStripShift,
+                    onToggleAlt = viewModel::toggleStripAlt,
                 ),
         )
     }
