@@ -1,21 +1,25 @@
 # VectorFrames — Product Requirements
 
-Status: Draft v0.1 · Platform: Android (phones + tablets, stylus-first on tablets)
+Status: Draft v0.2 · Platform: **Android tablets with an active pen** (S Pen, USI 2.0 and vendor pens). Phones are not a design target.
 
 ## 1. Vision
 
-VectorFrames is a touch- and stylus-first Android app for **vector illustration** and
-**UI wireframing** in one document. A designer should be able to sketch a screen flow on a
-tablet on the train, refine icons in the same file, and hand off SVG/PDF/PNG to a developer
-or desktop tool.
+VectorFrames is a **pen-first Android tablet app** for **vector illustration** and
+**UI wireframing** in one document. The pen draws, selects and edits; fingers move the canvas
+and act as modifier keys. A designer should be able to sketch a screen flow by hand on a tablet
+on the train, have it turn into clean wireframe components, refine icons in the same file with
+pen precision, and hand off SVG/PDF/PNG to a developer or desktop tool.
+
+Every screen, tool and interaction is designed for a tablet (≥ 8", sw600dp and up) held or
+laid flat, with a pen in the dominant hand and the other hand free for touch.
 
 ### 1.1 Target users
 
 | Persona | Needs |
 |---|---|
-| **UI/UX designer on the go** | Quick low/mid-fidelity wireframes, device frames, reusable components, linking screens into a clickable flow. |
-| **Illustrator / icon designer** | Precise pen tool, boolean ops, gradients, pixel-perfect export to SVG. |
-| **Developer / PM** | Sketch an idea fast, share a PNG/PDF or a clickable prototype link. |
+| **UI/UX designer with a tablet and pen** | Sketch wireframes by hand and get clean components; device frames, reusable components, linking screens into a clickable flow. |
+| **Illustrator / icon designer** | Pen-precise Bézier editing, pressure-sensitive strokes, boolean ops, gradients, pixel-perfect export to SVG. |
+| **Developer / PM with a tablet** | Sketch an idea fast with the pen, mark up existing designs, share a PNG/PDF or a clickable prototype. |
 
 ### 1.2 Non-goals (v1)
 
@@ -23,6 +27,9 @@ or desktop tool.
 - Raster painting (brushes, pixel layers). Images can be placed, not painted on.
 - Code generation (Compose/XML) — candidate for v2.
 - Opening or writing proprietary formats of other design tools.
+- A phone-optimized UI. Phones get a basic fallback layout only (INP-15).
+- Finger-only as the primary way of working. Every feature can be reached without a pen
+  (INP-14), but layouts, hit targets and gestures are tuned for pen + off-hand touch.
 
 ## 2. Priorities
 
@@ -49,7 +56,7 @@ or desktop tool.
 
 | ID | Requirement | Pri |
 |---|---|---|
-| CAN-01 | Infinite canvas with pinch-zoom (1%–6400%), two-finger pan, and smooth 60 fps (120 fps where supported). | P0 |
+| CAN-01 | Infinite canvas with finger pinch-zoom (1%–6400%) and two-finger pan, never triggered by the pen; smooth at the display's refresh rate (60–144 Hz tablets). | P0 |
 | CAN-02 | Zoom to fit, zoom to selection, zoom 100%; double-tap with two fingers resets. | P0 |
 | CAN-03 | Pixel grid at high zoom; configurable layout grid (columns/rows/baseline) per frame. | P1 |
 | CAN-04 | Rulers and draggable guides. | P1 |
@@ -59,7 +66,8 @@ or desktop tool.
 | CAN-08 | Outline (wireframe) view mode that hides fills/strokes. | P1 |
 | CAN-09 | Spacing handles: drag items in an evenly spaced selection to reorder them; drag the gap handle to change all gaps at once. | P1 |
 | CAN-10 | Sections: large labelled regions on the canvas to organize frames (e.g. "Onboarding flow"), movable as a unit. | P1 |
-| CAN-11 | Command palette: search and run any action or tool by name. | P1 |
+| CAN-11 | Command palette: search and run any action or tool by name (type or handwrite the query). | P1 |
+| CAN-12 | Canvas rotation with two-finger twist (snaps back to 0° with a tap on the angle indicator), so the tablet can be angled while drawing. | P1 |
 
 ### 3.3 Drawing tools (vector)
 
@@ -68,12 +76,12 @@ or desktop tool.
 | VEC-01 | Shapes: rectangle (per-corner radius), ellipse, line, arrow, polygon, star. | P0 |
 | VEC-02 | Pen tool: click for corner points, drag for Bézier handles, close path, continue path. | P0 |
 | VEC-03 | Node editing: select/move nodes, convert smooth↔corner, add/delete nodes, break/join paths. | P0 |
-| VEC-04 | Pencil/freehand tool with adjustable smoothing; converts stroke to Bézier path. | P0 |
-| VEC-05 | Shape recognition (optional): freehand rough rectangle/circle/line → clean shape. | P1 |
+| VEC-04 | Pencil/freehand tool for the pen with adjustable smoothing and optional pressure → width; converts the stroke to a Bézier path. | P0 |
+| VEC-05 | Shape recognition: draw a rough rectangle/ellipse/line/arrow/polygon with the pen and hold at the end of the stroke → clean editable shape. | P0 |
 | VEC-06 | Boolean operations: union, subtract, intersect, exclude; flatten. | P1 |
 | VEC-07 | Outline stroke, offset path, simplify path, reverse direction. | P1 |
 | VEC-08 | Text tool: point and area text, font family/weight/size, line height, letter spacing, alignment, convert to outlines. | P0 |
-| VEC-09 | Pressure-sensitive variable-width strokes (stylus). | P2 |
+| VEC-09 | Pressure- and tilt-sensitive variable-width strokes; width profile editable afterwards. | P1 |
 | VEC-10 | Knife / scissors tool to cut paths. | P2 |
 | VEC-11 | **Vector networks**: path model allows a node to connect to more than two segments. Model support is P0 (decided in M0); editing UI for branching paths is P1. | P0 / P1 |
 | VEC-12 | Ellipse arcs: start/sweep angle and inner radius handles (pie, donut, ring segments). | P1 |
@@ -107,7 +115,7 @@ or desktop tool.
 
 | ID | Requirement | Pri |
 |---|---|---|
-| OBJ-01 | Select by tap, marquee (lasso on stylus), multi-select by tap with modifier/second finger. | P0 |
+| OBJ-01 | Select with the pen: tap, drag for marquee, circle-lasso; add to selection by pen-tapping while holding a finger on the canvas or the Shift modifier. | P0 |
 | OBJ-02 | Transform: move, resize, rotate, flip, with handles and numeric input (X, Y, W, H, rotation). | P0 |
 | OBJ-03 | Lock aspect ratio, lock/hide layers. | P0 |
 | OBJ-04 | Group / ungroup; enter group with double-tap. | P0 |
@@ -115,7 +123,7 @@ or desktop tool.
 | OBJ-06 | Align (left/center/right/top/middle/bottom) and distribute; tidy up. | P0 |
 | OBJ-07 | Masks (clip by shape). | P1 |
 | OBJ-08 | Copy/paste, duplicate, paste in place, copy/paste style. | P0 |
-| OBJ-09 | Undo/redo unlimited within session, persisted at least 100 steps; two-finger tap = undo, three-finger tap = redo. | P0 |
+| OBJ-09 | Undo/redo unlimited within session, persisted at least 100 steps; two-finger tap = undo, three-finger tap = redo, plus off-hand undo/redo buttons. | P0 |
 | OBJ-10 | Scale tool: resize a layer and scale its stroke widths, corner radii, effects and text proportionally. | P1 |
 | OBJ-11 | Alpha and luminance masks (in addition to shape-outline masks in OBJ-07). | P1 |
 
@@ -140,6 +148,8 @@ or desktop tool.
 | WF-15 | Responsive preview: resize a frame and see constraints/auto layout respond, with breakpoint presets. | P2 |
 | WF-16 | Slots: designated areas inside a component that accept any content per instance. | P2 |
 | WF-17 | Design lint: flag layers that don't use shared styles, components or variables, and suggest the matching one. | P2 |
+| WF-18 | **Sketch to wireframe**: hand-drawn marks become wireframe components (box with an X → image placeholder, wavy lines → text, rounded box with text → button, circle → avatar), on-device and undoable. | P1 |
+| WF-19 | Markup layer: freehand pen ink over any frame for review notes; toggle visibility, exclude from or include in exports. | P1 |
 
 ### 3.7 Prototyping & flows
 
@@ -171,16 +181,29 @@ or desktop tool.
 | IO-09 | Share sheet integration; export presets per layer (multi-size batch export). | P1 |
 | IO-10 | Paste SVG text from clipboard → vectors; copy selection as SVG. | P1 |
 
-### 3.9 Input & device support
+### 3.9 Pen, touch & tablet input
+
+The pen is the primary input. Fingers navigate and modify; they never create or move
+content unless the user turns on finger drawing (INP-14).
 
 | ID | Requirement | Pri |
 |---|---|---|
-| INP-01 | Full touch-only workflow on phones (no stylus required). | P0 |
-| INP-02 | Stylus: palm rejection, pressure/tilt, hover preview (where supported), stylus button mapping (e.g. hold = eraser/hand). | P0 (palm, basic) / P1 (rest) |
-| INP-03 | Low-latency inking using Android front-buffered rendering / motion prediction. | P1 |
-| INP-04 | Hardware keyboard shortcuts (V, P, R, O, T, Ctrl+Z, Ctrl+G, etc.) and mouse/trackpad (scroll-zoom, right-click menu). | P1 |
-| INP-05 | Tablets, foldables, ChromeOS, DeX: adaptive layout, resizable windows, multi-window drag-and-drop of images/SVG. | P1 |
-| INP-06 | Gesture shortcuts configurable in settings. | P2 |
+| INP-01 | **Input roles**: pen draws, selects and edits; one finger on the canvas acts as a modifier (Shift by default); two fingers pan/zoom/rotate. Pen and fingers can be used at the same time. | P0 |
+| INP-02 | **Palm rejection**: ignore palm contacts and cancelled touches, and ignore finger input under the pen hand while the pen is hovering or touching. | P0 |
+| INP-03 | **Low-latency ink**: front-buffered rendering, unbuffered pen event dispatch, all historical samples used, and motion prediction; pen-to-pixel latency target in NFR-01. | P0 |
+| INP-04 | **Hover** (where hardware supports it): show a tool cursor, highlight the node/layer/snap target under the pen, and preview the next pen-tool segment before touching; hover tooltips in the UI. | P0 |
+| INP-05 | **Pen buttons**: barrel button press opens a radial tool menu at the pen tip; barrel button hold = temporary direct-select (configurable); eraser end (or eraser mode) deletes objects or cuts path segments it crosses. | P0 |
+| INP-06 | **Off-hand controls**: a thumb-reachable modifier strip on the non-dominant edge with Shift, Alt (duplicate / from center), undo, redo and two user-assignable shortcuts. | P0 |
+| INP-07 | **Handedness**: right- and left-handed modes mirror the tool rail, modifier strip and panels so the palm never rests on UI. | P0 |
+| INP-08 | **Precision aids**: magnifier loupe when dragging nodes or handles; snapping radius tuned for the pen; numeric nudge arrows. | P0 |
+| INP-09 | **Pressure & tilt** available to pencil, brushes and variable-width strokes; per-tool pressure curve setting. | P1 |
+| INP-10 | **Pen gestures**: scribble over objects to delete them, hold at end of a stroke to snap to a shape (VEC-05), double-tap gesture on pens that support it toggles the last two tools. | P1 |
+| INP-11 | **Handwriting into text**: write with the pen into text layers, inspector fields and search (Android stylus handwriting, Android 14+); typed keyboard as fallback. | P1 |
+| INP-12 | **Tablet keyboard and trackpad**: shortcuts (V, P, R, O, T, Ctrl+Z, Ctrl+G, etc.), trackpad scroll/pinch, right-click menus. | P1 |
+| INP-13 | **Large-screen modes**: landscape and portrait layouts, split screen and free-form windows, drag and drop of images/SVG from other apps, external display / desktop mode, unfolded foldables. | P1 |
+| INP-14 | **Finger-only fallback**: every feature reachable without a pen (lost or uncharged pen); optional "fingers can draw" setting. | P1 |
+| INP-15 | **Phones**: the app installs and opens documents in a basic layout for viewing, presenting and light edits. Not optimized. | P2 |
+| INP-16 | Customization of pen buttons, gestures, radial menu contents and the modifier strip. | P1 |
 
 ### 3.10 Account, sync & monetization
 
@@ -237,17 +260,18 @@ needs a server requires explicit opt-in (see NFR-08).
 
 | ID | Requirement |
 |---|---|
-| NFR-01 **Performance** | 60 fps pan/zoom with 5,000 objects on a mid-range device (e.g. 2023 mid-tier SoC, 6 GB RAM). Tool response (touch → ink) < 20 ms with stylus prediction. Cold start < 1.5 s to home screen. |
+| NFR-01 **Performance** | Pan/zoom at the display's refresh rate (≥ 60 fps; 120 fps on 120 Hz tablets) with 5,000 objects on a reference mid-range pen tablet (2023 mid-tier SoC, 8 GB RAM). Pen-to-pixel latency for wet ink < 20 ms with prediction; pen tool and node drags follow the tip with no visible lag. Cold start < 1.5 s to home screen. |
 | NFR-02 **Scale** | Documents up to 50,000 objects and 200 MB of embedded images without crashing; degrade gracefully (simplified rendering while moving). |
 | NFR-03 **Reliability** | No data loss on crash, low-memory kill, or battery death. Crash-free sessions ≥ 99.5%. |
 | NFR-04 **Precision** | Geometry stored in double precision; export coordinates round-trip SVG → import → SVG without drift beyond 0.01 px. |
-| NFR-05 **Compatibility** | minSdk 26 (Android 8.0), target latest SDK. Phones ≥ 5", tablets, foldables, ChromeOS. |
-| NFR-06 **Accessibility** | TalkBack labels on all UI; minimum 48 dp touch targets; dynamic font scale in UI chrome; high-contrast theme; layers panel navigable by screen reader. |
+| NFR-05 **Compatibility** | minSdk 29 (Android 10), target latest SDK. Target devices: Android tablets ≥ 8" (sw600dp+) with an active pen — Samsung Galaxy Tab S series (S Pen), USI 2.0 pen tablets (e.g. Pixel Tablet with a USI pen, Lenovo, OnePlus, Xiaomi pads with their pens), ChromeOS tablets, unfolded foldables with pen support. Features needing newer APIs (e.g. handwriting, hover icons) turn on where available. |
+| NFR-06 **Accessibility** | TalkBack labels on all UI; minimum 48 dp targets for finger-reachable controls (pen-only canvas handles may be smaller but have a larger hit area); dynamic font scale in UI chrome; high-contrast theme; layers panel navigable by screen reader; left-handed mode (INP-07). |
 | NFR-07 **Localization** | All strings externalized; RTL layout support (Arabic first non-English locale) for UI and right-to-left text in the text tool. |
 | NFR-08 **Privacy** | No analytics without consent; documents stay on device unless the user exports or enables sync. |
 | NFR-09 **Battery** | No continuous redraw when idle; render on demand. |
 | NFR-10 **App size** | Install size < 40 MB (fonts and icon packs downloaded on demand). |
 | NFR-11 **Openness** | `.vframes` format versioned and documented; forward migrations for every format change. |
+| NFR-13 **Ergonomics** | Usable in landscape and portrait, held or flat on a desk; no frequently used control sits where the palm of the pen hand rests; panels never cover the area being drawn on. |
 | NFR-12 **Testability** | Document model and geometry core are pure Kotlin with ≥ 80% unit test coverage; golden-image rendering tests for the renderer. |
 
 ## 5. MVP scope (summary)
@@ -261,12 +285,14 @@ The MVP is everything marked **P0**:
 5. Select/transform/group/align, layers panel, undo/redo
 6. Device frame presets, built-in wireframe kit, icon library
 7. Export PNG/JPG/SVG/PDF, import SVG and images, native `.vframes` format
-8. Touch-only on phones, stylus basics on tablets
+8. Pen-first tablet input: palm rejection, low-latency ink, hover, pen buttons and radial menu, off-hand modifier strip, left/right-handed modes, shape recognition
 9. A path model that supports vector networks (VEC-11), even if the branching-path editing UI comes in v1.0
 
 ## 6. Success metrics
 
-- Time to first exported wireframe for a new user < 5 minutes.
+- Time to first exported wireframe for a new user < 5 minutes, using the pen only.
+- Measured pen-to-pixel latency < 20 ms on the reference tablet.
+- ≥ 80% of editing time is done with the pen (on devices with a pen).
 - D7 retention ≥ 25% for beta users.
 - ≥ 40% of active users export at least once per week.
 - SVG export opens correctly in major browsers and desktop vector tools with no visual diff in golden tests.
@@ -274,7 +300,7 @@ The MVP is everything marked **P0**:
 ## 7. Open questions
 
 1. Monetization model: one-time Pro unlock vs. subscription vs. fully free/open source?
-2. Is the app phone-first or tablet-first for the MVP? (Affects UI layout priority.)
+2. ~~Phone-first or tablet-first?~~ **Decided:** Android tablets with a pen; phones are a basic fallback.
 3. Cloud sync & collaboration: in scope for v1.x, or v2?
 4. Code export (Jetpack Compose / Flutter / HTML) — wanted, and how early?
 5. Brand/visual identity for the app itself.

@@ -41,8 +41,8 @@ marked *(2026)* came from Config 2026 (June 2026) and are based on press coverag
 | Smart guides, red distance measurement (Alt hover) | P0 CAN-05 |
 | Outline mode | P1 CAN-08 |
 | Sections (large labelled regions to organize frames, with status) | P1 CAN-10 |
-| Nudge amount settings, keyboard nudging | P1 INP-04 |
-| Quick actions / command palette, full keyboard shortcuts | P1 INP-04, CAN-11 |
+| Nudge amount settings, keyboard nudging | P0 INP-08 (on-screen nudge) / P1 INP-12 |
+| Quick actions / command palette, full keyboard shortcuts | P1 INP-12, CAN-11 |
 | Canvas background color per page | P0 (Page.background) |
 
 ## 3. Frames, groups & layout
@@ -222,7 +222,7 @@ marked *(2026)* came from Config 2026 (June 2026) and are based on press coverag
 | Feature | VectorFrames |
 |---|---|
 | Browser and desktop apps (macOS/Windows) | No — Android native is our platform |
-| Mobile app (view, comment, mirror; limited editing) | **Our core differentiator: full editing on Android** |
+| Mobile app (view, comment, mirror; limited editing) | **Our core differentiator: full pen-first editing on Android tablets** |
 | Limited offline editing | P0 ACC-01 (fully offline) |
 | Localized UI (several languages) | P0 NFR-07 |
 | Screen reader support, keyboard navigation of canvas/layers | P0 NFR-06 |
