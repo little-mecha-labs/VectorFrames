@@ -15,12 +15,15 @@ import com.littlemechalabs.vectorframes.core.model.NodeId
 import com.littlemechalabs.vectorframes.core.model.hitTest
 import com.littlemechalabs.vectorframes.core.model.worldCorners
 import com.littlemechalabs.vectorframes.core.render.CanvasOverlay
+import com.littlemechalabs.vectorframes.feature.editor.tools.DirectSelectTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.EraserTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.NoOpTool
+import com.littlemechalabs.vectorframes.feature.editor.tools.PenTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.SelectTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.ShapeTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.ToolContext
 import com.littlemechalabs.vectorframes.feature.editor.tools.ToolController
+import com.littlemechalabs.vectorframes.feature.editor.tools.pathPoints
 import com.littlemechalabs.vectorframes.library.wireframe.WireframeItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -65,9 +68,11 @@ class EditorViewModel
         private val controllers: Map<Tool, ToolController> =
             mapOf(
                 Tool.Select to SelectTool(),
+                Tool.Node to DirectSelectTool(),
                 Tool.Frame to ShapeTool(ShapeTool.Kind.Frame),
                 Tool.Rectangle to ShapeTool(ShapeTool.Kind.Rectangle),
                 Tool.Ellipse to ShapeTool(ShapeTool.Kind.Ellipse),
+                Tool.Pen to PenTool(),
                 Tool.Eraser to eraser,
             )
 
@@ -82,6 +87,11 @@ class EditorViewModel
         }
 
         fun selectTool(tool: Tool) {
+            // Finish multi-stroke work (an open pen path) before switching.
+            val finished = context()?.let { controllers[state.value.tool]?.finish(it) }
+            finished?.selection?.let { selection -> mutableState.update { it.copy(selection = selection) } }
+            finished?.commit?.let { store?.execute(it) }
+            if (finished?.commit != null) scheduleSave()
             controllers.values.forEach(ToolController::reset)
             pending = null
             hover = null
@@ -91,10 +101,8 @@ class EditorViewModel
 
         /** Pen strokes from the canvas, in page coordinates. */
         fun onPen(event: PenEvent) {
-            val current = store ?: return
-            val document = current.document.value
+            val context = context() ?: return
             val controller = if (event.eraser) eraser else controllers[state.value.tool] ?: NoOpTool
-            val context = ToolContext(document, document.pages.first().id, state.value.selection, tolerance)
             val update = controller.onPen(event, context)
             update.selection?.let { selection -> mutableState.update { it.copy(selection = selection) } }
             pending = update.pending
@@ -103,7 +111,14 @@ class EditorViewModel
 
         /** Pen hover: highlight what a tap would select (INP-04). */
         fun onHover(point: Vec2?) {
-            val doc = store?.document?.value ?: return
+            val context = context() ?: return
+            if (state.value.tool == Tool.Node) return
+            controllers[state.value.tool]?.onHover(point, context)?.let { update ->
+                pending = update.pending
+                publish()
+                return
+            }
+            val doc = context.document
             val next =
                 if (point != null &&
                     state.value.tool == Tool.Select
@@ -159,6 +174,11 @@ class EditorViewModel
             execute(item.insert(page, Vec2(INSERT_OFFSET, INSERT_OFFSET)))
         }
 
+        private fun context(): ToolContext? {
+            val document = store?.document?.value ?: return null
+            return ToolContext(document, document.pages.first().id, state.value.selection, tolerance)
+        }
+
         private fun afterHistoryChange() {
             pending = null
             publish()
@@ -174,21 +194,28 @@ class EditorViewModel
                 state.copy(
                     document = displayed,
                     selection = selection,
-                    overlay =
-                        CanvasOverlay(
-                            selection = selection.map(displayed::worldCorners),
-                            hover =
-                                hover
-                                    ?.takeIf {
-                                        displayed.node(
-                                            it,
-                                        ) != null && it !in selection
-                                    }?.let(displayed::worldCorners),
-                        ),
+                    overlay = overlayFor(displayed, selection, state.tool),
                     canUndo = current.canUndo,
                     canRedo = current.canRedo,
                 )
             }
+        }
+
+        private fun overlayFor(
+            document: Document,
+            selection: Set<NodeId>,
+            tool: Tool,
+        ): CanvasOverlay {
+            val hovered = hover?.takeIf { document.node(it) != null && it !in selection }
+            // Point editing shows the selected path's points and handles (VEC-03).
+            val editing = selection.singleOrNull()?.takeIf { tool == Tool.Node }
+            val (points, handles) = editing?.let(document::pathPoints) ?: (emptyList<Vec2>() to emptyList())
+            return CanvasOverlay(
+                selection = selection.map(document::worldCorners),
+                hover = hovered?.let(document::worldCorners),
+                points = points,
+                handles = handles.map { it.anchor to it.position },
+            )
         }
 
         /** Autosave about one second after the last change (DESIGN §7.7). */

@@ -116,4 +116,31 @@ class EditorViewModelTest {
             viewModel.toggleStripShift()
             assertThat(viewModel.state.value.stripModifiers).isEqualTo(Modifiers(alt = true))
         }
+
+    @Test
+    fun switching_tools_commits_an_open_pen_path_as_one_step() =
+        runTest(dispatcher) {
+            val viewModel = EditorViewModel(SavedStateHandle(mapOf("documentId" to "doc1")), FakeRepository())
+            advanceUntilIdle()
+            viewModel.selectTool(Tool.Pen)
+            listOf(0.0 to 0.0, 100.0 to 0.0, 100.0 to 100.0).forEach { (x, y) ->
+                viewModel.onPen(pen(PenEvent.Phase.Down, x, y))
+                viewModel.onPen(pen(PenEvent.Phase.Up, x, y))
+            }
+            // Still drawing: previewed, not committed.
+            assertThat(viewModel.state.value.canUndo).isFalse()
+            assertThat(
+                viewModel.state.value.document!!
+                    .nodes,
+            ).hasSize(1)
+
+            viewModel.selectTool(Tool.Node)
+            assertThat(viewModel.state.value.canUndo).isTrue()
+            assertThat(viewModel.state.value.overlay.points).hasSize(3)
+            viewModel.undo()
+            assertThat(
+                viewModel.state.value.document!!
+                    .nodes,
+            ).isEmpty()
+        }
 }

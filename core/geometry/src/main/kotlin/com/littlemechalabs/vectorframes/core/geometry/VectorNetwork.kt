@@ -60,6 +60,38 @@ data class VectorNetwork(
         return CubicBezier(p0, p0 + s.startHandle, p3 + s.endHandle, p3)
     }
 
+    /**
+     * Each region as closed contours (one per loop) of curves chained end to start, ready to
+     * fill. Loops whose segments don't form a connected cycle are skipped.
+     */
+    fun regionContours(): List<RegionContours> =
+        regions.map { region -> RegionContours(region.loops.mapNotNull(::chain), region.fillRule) }
+
+    data class RegionContours(
+        val contours: List<List<CubicBezier>>,
+        val fillRule: FillRule,
+    )
+
+    private fun chain(loop: List<Int>): List<CubicBezier>? {
+        if (loop.isEmpty()) return null
+        val first = segments[loop.first()]
+        // Orient the first segment so that it ends where the second one connects.
+        val next = loop.getOrNull(1)?.let(segments::get)
+        val firstForward = next == null || first.end == next.start || first.end == next.end
+        var at = if (firstForward) first.end else first.start
+        val curves = mutableListOf(curveOf(loop.first()).let { if (firstForward) it else it.reversed() })
+        for (index in loop.drop(1)) {
+            val segment = segments[index]
+            curves +=
+                when (at) {
+                    segment.start -> curveOf(index).also { at = segment.end }
+                    segment.end -> curveOf(index).reversed().also { at = segment.start }
+                    else -> return null
+                }
+        }
+        return curves
+    }
+
     fun bounds(): Rect? {
         if (vertices.isEmpty()) return null
         val points = vertices + segments.indices.flatMap { curveOf(it).flatten() }

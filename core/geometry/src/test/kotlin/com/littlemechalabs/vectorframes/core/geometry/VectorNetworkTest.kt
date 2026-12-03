@@ -76,3 +76,48 @@ class VectorNetworkTest {
         assertFailure { VectorNetwork(vertices = listOf(Vec2.Zero), segments = listOf(VectorNetwork.Segment(0, 1))) }
     }
 }
+
+class RegionContoursTest {
+    @Test
+    fun `loops with mixed segment directions chain into one closed contour`() {
+        // Triangle 0→1, 2→1 (reversed), 2→0.
+        val network =
+            VectorNetwork(
+                vertices = listOf(Vec2(0.0, 0.0), Vec2(10.0, 0.0), Vec2(5.0, 10.0)),
+                segments =
+                    listOf(
+                        VectorNetwork.Segment(0, 1),
+                        VectorNetwork.Segment(2, 1),
+                        VectorNetwork.Segment(2, 0),
+                    ),
+                regions = listOf(VectorNetwork.Region(listOf(listOf(0, 1, 2)), VectorNetwork.FillRule.EvenOdd)),
+            )
+        val region = network.regionContours().single()
+        assertThat(region.fillRule).isEqualTo(VectorNetwork.FillRule.EvenOdd)
+        val contour = region.contours.single()
+        assertThat(contour.map { it.p0 }).isEqualTo(listOf(Vec2(0.0, 0.0), Vec2(10.0, 0.0), Vec2(5.0, 10.0)))
+        // Each curve ends where the next starts, and the last returns to the start.
+        contour.zipWithNext().forEach { (a, b) -> assertThat(a.p3).isEqualTo(b.p0) }
+        assertThat(contour.last().p3).isEqualTo(contour.first().p0)
+    }
+
+    @Test
+    fun `first segment is flipped when needed and broken loops are skipped`() {
+        val network =
+            VectorNetwork(
+                vertices = listOf(Vec2(0.0, 0.0), Vec2(10.0, 0.0), Vec2(5.0, 10.0), Vec2(50.0, 50.0)),
+                segments =
+                    listOf(
+                        VectorNetwork.Segment(1, 0),
+                        VectorNetwork.Segment(1, 2),
+                        VectorNetwork.Segment(2, 0),
+                        VectorNetwork.Segment(3, 3),
+                    ),
+                regions = listOf(VectorNetwork.Region(listOf(listOf(0, 1, 2), listOf(0, 3)))),
+            )
+        val contours = network.regionContours().single().contours
+        assertThat(contours).hasSize(1)
+        assertThat(contours.single().first().p0).isEqualTo(Vec2(0.0, 0.0))
+        assertThat(VectorNetwork().regionContours()).hasSize(0)
+    }
+}

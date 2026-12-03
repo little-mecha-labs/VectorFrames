@@ -1,5 +1,6 @@
 package com.littlemechalabs.vectorframes.feature.editor.tools
 
+import com.littlemechalabs.vectorframes.core.geometry.Vec2
 import com.littlemechalabs.vectorframes.core.input.PenEvent
 import com.littlemechalabs.vectorframes.core.model.Command
 import com.littlemechalabs.vectorframes.core.model.Document
@@ -34,6 +35,18 @@ interface ToolController {
         event: PenEvent,
         context: ToolContext,
     ): ToolUpdate
+
+    /**
+     * Pen hover (INP-04). Returns a new preview, or null to leave the current one unchanged.
+     * [point] is null when the pen leaves hover range.
+     */
+    fun onHover(
+        point: Vec2?,
+        context: ToolContext,
+    ): ToolUpdate? = null
+
+    /** Ends multi-stroke work (e.g. an open pen path) when the user switches tools. */
+    fun finish(context: ToolContext): ToolUpdate = ToolUpdate().also { reset() }
 
     /** Drops any in-progress gesture (tool switched, document reloaded). */
     fun reset() {}

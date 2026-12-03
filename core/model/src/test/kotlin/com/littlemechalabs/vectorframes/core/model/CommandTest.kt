@@ -83,4 +83,19 @@ class CommandTest {
         ).isEqualTo("Page 1")
         assertThat(doc.node(frameId)).isNotNull().isInstanceOf(ContainerNode::class)
     }
+
+    @Test
+    fun `set path network replaces the network of paths only`() {
+        val network =
+            com.littlemechalabs.vectorframes.core.geometry.VectorNetwork.polyline(
+                listOf(
+                    com.littlemechalabs.vectorframes.core.geometry.Vec2.Zero,
+                    com.littlemechalabs.vectorframes.core.geometry
+                        .Vec2(1.0, 1.0),
+                ),
+            )
+        val result = SetPathNetwork(pathId, network).apply(doc)
+        assertThat((result.node(pathId) as PathNode).network).isEqualTo(network)
+        assertFailure { SetPathNetwork(rectId, network).apply(doc) }
+    }
 }

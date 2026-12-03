@@ -24,6 +24,10 @@ import com.littlemechalabs.vectorframes.core.model.worldBounds
 data class CanvasOverlay(
     val selection: List<List<Vec2>> = emptyList(),
     val hover: List<Vec2>? = null,
+    /** Path points being edited (VEC-03). */
+    val points: List<Vec2> = emptyList(),
+    /** Bézier handles as (anchor, handle end) pairs. */
+    val handles: List<Pair<Vec2, Vec2>> = emptyList(),
 )
 
 /**
@@ -61,6 +65,7 @@ class DocumentCanvasView
                 color = SELECTION_COLOR
             }
         private val hoverPaint = Paint(selectionPaint).apply { strokeWidth = HOVER_STROKE_DP * density }
+        private val pointFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = POINT_FILL_COLOR }
         private var fitted = false
 
         var document: Document? = null
@@ -141,6 +146,26 @@ class DocumentCanvasView
             canvas.restoreToCount(save)
             overlay.hover?.let { drawQuad(canvas, it, hoverPaint) }
             overlay.selection.forEach { drawQuad(canvas, it, selectionPaint) }
+            drawPathPoints(canvas)
+        }
+
+        private fun drawPathPoints(canvas: Canvas) {
+            val pointRadius = POINT_RADIUS_DP * density
+            val handleRadius = HANDLE_RADIUS_DP * density
+            overlay.handles.forEach { (anchor, handle) ->
+                val a = viewport.toScreen(anchor)
+                val h = viewport.toScreen(handle)
+                canvas.drawLine(a.x.toFloat(), a.y.toFloat(), h.x.toFloat(), h.y.toFloat(), hoverPaint)
+                canvas.drawCircle(h.x.toFloat(), h.y.toFloat(), handleRadius, pointFill)
+                canvas.drawCircle(h.x.toFloat(), h.y.toFloat(), handleRadius, selectionPaint)
+            }
+            overlay.points.forEach { point ->
+                val p = viewport.toScreen(point)
+                val x = p.x.toFloat()
+                val y = p.y.toFloat()
+                canvas.drawRect(x - pointRadius, y - pointRadius, x + pointRadius, y + pointRadius, pointFill)
+                canvas.drawRect(x - pointRadius, y - pointRadius, x + pointRadius, y + pointRadius, selectionPaint)
+            }
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean =
@@ -210,5 +235,8 @@ class DocumentCanvasView
             const val SELECTION_STROKE_DP = 1.5f
             const val HOVER_STROKE_DP = 1f
             const val SELECTION_COLOR = 0xFF1E6BFF.toInt()
+            const val POINT_FILL_COLOR = 0xFFFFFFFF.toInt()
+            const val POINT_RADIUS_DP = 4f
+            const val HANDLE_RADIUS_DP = 3.5f
         }
     }

@@ -26,6 +26,9 @@ data class CubicBezier(
         return CubicBezier(p0, a, ab, mid) to CubicBezier(mid, bc, c, p3)
     }
 
+    /** The same curve traversed from [p3] to [p0]. */
+    fun reversed(): CubicBezier = CubicBezier(p3, p2, p1, p0)
+
     /** Bounding box of the control polygon; always contains the curve. */
     fun controlBounds(): Rect = Rect.fromPoints(listOf(p0, p1, p2, p3))!!
 

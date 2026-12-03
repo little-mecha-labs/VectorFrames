@@ -5,6 +5,7 @@ import android.graphics.Matrix
 import android.graphics.Path
 import android.graphics.RectF
 import com.littlemechalabs.vectorframes.core.geometry.Affine
+import com.littlemechalabs.vectorframes.core.geometry.CubicBezier
 import com.littlemechalabs.vectorframes.core.geometry.VectorNetwork
 import com.littlemechalabs.vectorframes.core.model.ContainerNode
 import com.littlemechalabs.vectorframes.core.model.Document
@@ -101,9 +102,18 @@ class DocumentRenderer {
         canvas: Canvas,
         node: PathNode,
     ) {
+        // Fill closed regions, then stroke every segment (open ends and branches included).
+        node.network.regionContours().forEach { region ->
+            path.reset()
+            path.fillType =
+                if (region.fillRule == VectorNetwork.FillRule.EvenOdd) Path.FillType.EVEN_ODD else Path.FillType.WINDING
+            region.contours.forEach(path::addContour)
+            node.fills.forEach { fill -> if (fillPaint.setFrom(fill, node)) canvas.drawPath(path, fillPaint) }
+        }
         path.reset()
+        path.fillType = Path.FillType.WINDING
         path.addNetwork(node.network)
-        fillAndStroke(canvas, node, node.fills, node.stroke)
+        fillAndStroke(canvas, node, emptyList(), node.stroke)
     }
 
     private fun drawText(
@@ -164,6 +174,23 @@ internal fun Affine.toMatrix(target: Matrix): Matrix =
             ),
         )
     }
+
+/** Adds a closed contour of chained curves. */
+internal fun Path.addContour(curves: List<CubicBezier>) {
+    val start = curves.firstOrNull()?.p0 ?: return
+    moveTo(start.x.toFloat(), start.y.toFloat())
+    curves.forEach { curve ->
+        cubicTo(
+            curve.p1.x.toFloat(),
+            curve.p1.y.toFloat(),
+            curve.p2.x.toFloat(),
+            curve.p2.y.toFloat(),
+            curve.p3.x.toFloat(),
+            curve.p3.y.toFloat(),
+        )
+    }
+    close()
+}
 
 /** Adds every segment of a vector network as a separate cubic; regions fill via the closed loops. */
 internal fun Path.addNetwork(network: VectorNetwork) {

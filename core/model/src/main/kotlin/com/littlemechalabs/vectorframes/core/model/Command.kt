@@ -1,6 +1,7 @@
 package com.littlemechalabs.vectorframes.core.model
 
 import com.littlemechalabs.vectorframes.core.geometry.Affine
+import com.littlemechalabs.vectorframes.core.geometry.VectorNetwork
 
 /**
  * A single user-visible edit. Tools emit commands; [DocumentStore] applies them and records
@@ -62,6 +63,20 @@ data class Rename(
     override val label = "Rename"
 
     override fun apply(document: Document): Document = document.updateNode(id) { it.withName(name) }
+}
+
+/** Replaces a path's vector network (pen tool, point editing). */
+data class SetPathNetwork(
+    val id: NodeId,
+    val network: VectorNetwork,
+) : Command {
+    override val label = "Edit path"
+
+    override fun apply(document: Document): Document =
+        document.updateNode(id) { node ->
+            require(node is PathNode) { "$id is not a path" }
+            node.copy(network = network)
+        }
 }
 
 /** Applies several commands as one undo step. */
