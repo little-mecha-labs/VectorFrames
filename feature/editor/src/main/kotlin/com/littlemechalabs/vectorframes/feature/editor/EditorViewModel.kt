@@ -19,6 +19,7 @@ import com.littlemechalabs.vectorframes.feature.editor.tools.DirectSelectTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.EraserTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.NoOpTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.PenTool
+import com.littlemechalabs.vectorframes.feature.editor.tools.PencilTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.SelectTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.ShapeTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.ToolContext
@@ -73,6 +74,7 @@ class EditorViewModel
                 Tool.Rectangle to ShapeTool(ShapeTool.Kind.Rectangle),
                 Tool.Ellipse to ShapeTool(ShapeTool.Kind.Ellipse),
                 Tool.Pen to PenTool(),
+                Tool.Pencil to PencilTool(),
                 Tool.Eraser to eraser,
             )
 

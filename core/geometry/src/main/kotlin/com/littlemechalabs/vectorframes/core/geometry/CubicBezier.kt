@@ -26,6 +26,17 @@ data class CubicBezier(
         return CubicBezier(p0, a, ab, mid) to CubicBezier(mid, bc, c, p3)
     }
 
+    /** First derivative (tangent, not normalised) at [t]. */
+    @Suppress("MagicNumber")
+    fun derivativeAt(t: Double): Vec2 {
+        val u = 1 - t
+        return (p1 - p0) * (3 * u * u) + (p2 - p1) * (6 * u * t) + (p3 - p2) * (3 * t * t)
+    }
+
+    /** Second derivative at [t]. */
+    @Suppress("MagicNumber")
+    fun secondDerivativeAt(t: Double): Vec2 = (p2 - p1 * 2.0 + p0) * (6 * (1 - t)) + (p3 - p2 * 2.0 + p1) * (6 * t)
+
     /** The same curve traversed from [p3] to [p0]. */
     fun reversed(): CubicBezier = CubicBezier(p3, p2, p1, p0)
 

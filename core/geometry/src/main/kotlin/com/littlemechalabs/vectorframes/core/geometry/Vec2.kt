@@ -19,6 +19,13 @@ data class Vec2(
 
     fun distanceTo(other: Vec2): Double = (this - other).length
 
+    infix fun dot(other: Vec2): Double = x * other.x + y * other.y
+
+    /** Unit vector in the same direction, or [Zero] for the zero vector. */
+    fun normalized(): Vec2 = if (length == 0.0) Zero else this * (1.0 / length)
+
+    operator fun unaryMinus() = Vec2(-x, -y)
+
     companion object {
         val Zero = Vec2(0.0, 0.0)
     }

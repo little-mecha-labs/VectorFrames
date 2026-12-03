@@ -21,6 +21,7 @@ complexity:
     excludes: ['**/test/**', '**/androidTest/**']
     # Input and tool state machines have many small private steps.
     thresholdInClasses: 16
+    thresholdInObjects: 16
 
 style:
   MagicNumber:
