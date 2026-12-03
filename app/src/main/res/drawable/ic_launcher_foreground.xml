@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder mark: a frame with a Bézier stroke. Replace when the brand is decided. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,34h40v40h-40z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30,70C44,40 64,78 78,38"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

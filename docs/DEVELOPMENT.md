@@ -1,10 +1,13 @@
 # VectorFrames — Development Plan
 
-Status: Draft v0.1 · Companion to [REQUIREMENTS.md](REQUIREMENTS.md) and [DESIGN.md](DESIGN.md)
+Status: v0.2 (project scaffolded) · Companion to [REQUIREMENTS.md](REQUIREMENTS.md) and [DESIGN.md](DESIGN.md)
 
 This covers how the app is built, tested, versioned and released. Exact library versions are
 pinned in `gradle/libs.versions.toml` when the project is scaffolded (latest stable at that
-time) and kept current by Renovate — this document names the tools, not their version numbers.
+time) and kept current by Dependabot — this document names the tools, not their version numbers.
+
+**Scaffold status (Dec 2026):** everything in this document exists in the repo except where
+marked *planned*.
 
 ## 1. Tech stack
 
@@ -14,7 +17,7 @@ time) and kept current by Renovate — this document names the tools, not their 
 |---|---|---|
 | Language | **Kotlin** (K2 compiler) | Only Kotlin in the app; no Java sources. |
 | Build | **Gradle** with Kotlin DSL, **version catalog** (`libs.versions.toml`), **convention plugins** in `build-logic/` | One place for shared Android/Kotlin/Compose/test config. Configuration cache and build cache on. |
-| Android Gradle Plugin | Latest stable | |
+| Android Gradle Plugin | Latest stable (AGP 9 with built-in Kotlin) | |
 | JDK | 21 (toolchain set in Gradle) | Same on CI and dev machines. |
 | SDK levels | `minSdk 29` (Android 10), `targetSdk`/`compileSdk` = latest stable | Google Play requires targeting a recent API level; bump yearly. |
 | IDE | Android Studio, latest stable | |
@@ -33,7 +36,7 @@ time) and kept current by Renovate — this document names the tools, not their 
 | Concurrency | Kotlin **coroutines** + **Flow** | Autosave, export, rendering jobs. |
 | Immutable model | **kotlinx.collections.immutable** (persistent collections) | Immutable document snapshots, cheap undo. |
 | Serialization | **kotlinx.serialization** (JSON) | `.vframes` document format. |
-| Database | **Room** | Document index, thumbnails, recents, folders, trash. |
+| Database | **Room** *(planned, M3)* | Document index, thumbnails, recents, folders, trash. The scaffold stores one `.vframes` file per document. |
 | Settings | **DataStore** (Preferences) | Handedness, pen buttons, pressure curve, gestures. |
 | DI | **Hilt** | Dependency injection across modules. |
 | Background work | **WorkManager** | Large exports, trash cleanup, font downloads. |
@@ -57,12 +60,14 @@ app/                         :app
 feature/home | editor | export
 core/model | geometry | input | render | io | data | ui
 library/wireframe            built-in wireframe kit & templates
-benchmark/                   Macrobenchmark + Baseline Profile generator
+benchmark/                   Macrobenchmark + Baseline Profile generator (planned)
 docs/                        requirements, design, ADRs
 ```
 
-Dependency rule: `feature → core`, never `feature → feature`; `core:model` and
-`core:geometry` depend on nothing else in the project. Enforced by a Gradle check in CI.
+Dependency rule: `feature → core`, never `feature → feature`; `core:geometry` depends on no
+other project module and `core:model` only on `core:geometry`; `core:*` and `library:*` never
+depend on `feature:*` or `app`. Enforced at configuration time by the convention plugins
+(`build-logic/convention/src/main/kotlin/vf/ModuleRules.kt`), so any build fails on a violation.
 
 ### 1.4 Testing tools
 
@@ -74,8 +79,8 @@ Dependency rule: `feature → core`, never `feature → feature`; `core:model` a
 | Screenshot | **Roborazzi** — Compose UI screenshots and renderer golden images on the JVM |
 | UI / instrumented | Compose UI test + Espresso on **Gradle Managed Devices** (tablet emulator profiles, landscape & portrait) |
 | Pen input | Replaying recorded `MotionEvent` streams (pressure, tilt, hover, palm) in instrumented tests |
-| Performance | **Macrobenchmark** (startup, pan/zoom, drawing) + **Baseline Profiles** shipped in the app |
-| Real devices | **Firebase Test Lab** (tablets) nightly; physical pen-tablet lab for latency and palm rejection before each release |
+| Performance | **Macrobenchmark** (startup, pan/zoom, drawing) + **Baseline Profiles** shipped in the app *(planned, M0)* |
+| Real devices | **Firebase Test Lab** (tablets) nightly *(planned)*; physical pen-tablet lab for latency and palm rejection before each release |
 | Coverage | **Kover**; ≥ 80% on `core:model`, `core:geometry`, `core:io` (NFR-12) |
 
 ### 1.5 Code quality
@@ -86,7 +91,7 @@ Dependency rule: `feature → core`, never `feature → feature`; `core:model` a
 | **detekt** | Static analysis and complexity rules. |
 | **Android Lint** | Android-specific checks; warnings as errors in CI for new code (baseline for existing). |
 | **Compose compiler reports** | Catch unstable classes causing extra recompositions in panels. |
-| **Dependency Guard** | Fails the build if the release classpath changes unexpectedly. |
+| **Dependency Guard** *(planned)* | Fails the build if the release classpath changes unexpectedly. |
 
 ## 2. Source control & branching
 
@@ -99,8 +104,9 @@ Dependency rule: `feature → core`, never `feature → feature`; `core:model` a
 - **Commit messages:** **Conventional Commits** (`feat:`, `fix:`, `perf:`, `refactor:`,
   `docs:`, `test:`, `build:`, `ci:`, `chore:`; `!` for breaking). These drive the changelog
   and version bumps.
-- **Repo files to add:** `CONTRIBUTING.md`, PR template, issue templates (bug, feature),
-  `CODEOWNERS`, `.editorconfig`, `LICENSE` (decision open).
+- **Repo files:** `CONTRIBUTING.md`, PR template, issue templates (bug, feature) and
+  `.editorconfig` are in place. Still to add: `CODEOWNERS` (once the team is known) and
+  `LICENSE` (decision open).
 - **Decisions:** significant technical decisions are written as short ADRs in `docs/adr/`
   (`0001-vector-network-path-model.md`, …).
 
@@ -117,8 +123,9 @@ There are four separate things with versions:
 - **`versionCode`** (integer Google Play needs, must always increase), derived from the name:
   `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + BUILD` where `BUILD` (0–99) counts
   re-uploads of the same version. Example: `1.4.2` → `1040200`.
-- **Single source of truth:** `version.properties` at the repo root, updated only by the
-  release automation. Gradle reads it.
+- **Single source of truth:** `version.txt` at the repo root, updated only by release-please.
+  `app/build.gradle.kts` reads it and computes `versionCode`; CI passes `-PversionBuild=N`
+  for re-uploads.
 - **Git tags:** `v1.4.2` on the commit that was released.
 - **Automation:** **release-please** watches Conventional Commits on `main` and keeps a
   "Release vX.Y.Z" pull request open with the version bump and `CHANGELOG.md`. Merging it
@@ -139,8 +146,9 @@ There are four separate things with versions:
 
 ### 3.4 Dependency versions
 
-- All versions in `gradle/libs.versions.toml`. **Renovate** opens grouped weekly update PRs
-  (Compose/AndroidX, Kotlin, test libs); CI must pass before merge.
+- All versions in `gradle/libs.versions.toml`. **Dependabot** (`.github/dependabot.yml`)
+  opens grouped weekly update PRs (Kotlin, AndroidX/Compose, testing, quality tools, GitHub
+  Actions); CI must pass before merge.
 
 ## 4. CI/CD (GitHub Actions)
 
@@ -148,31 +156,33 @@ There are four separate things with versions:
 
 | Workflow | Trigger | Steps | Time budget |
 |---|---|---|---|
-| **PR check** (`pr.yml`) | Every pull request and push to `main` | Spotless, detekt, Lint, unit tests, Robolectric tests, Roborazzi screenshot verify, Kover, module-dependency check, assemble debug APK (artifact), Dependency Guard | < 15 min |
-| **Instrumented** (`instrumented.yml`) | PRs touching `feature/editor` or `core/input|render`, and nightly | Compose UI + pen-replay tests on Gradle Managed Device tablet emulators (landscape + portrait) | < 30 min |
-| **Nightly** (`nightly.yml`) | Every night on `main` | Full instrumented suite, Firebase Test Lab on real tablets, Macrobenchmarks (results stored and compared with the previous night; > 10% regression opens an issue), build internal APK | — |
-| **Release** (`release.yml`) | Tag `v*` created by release-please | Full checks, generate Baseline Profile, build signed **AAB**, upload to Play **internal** track with release notes from the changelog, attach AAB + mapping file to the GitHub Release, upload R8 mapping to Crashlytics | — |
-| **Promote** (`promote.yml`) | Manual (`workflow_dispatch`) | Move a build internal → closed beta → open beta → production with staged rollout % | — |
-| **Renovate** | Weekly | Dependency update PRs | — |
+| **PR check** (`.github/workflows/pr.yml`) | Every pull request and push to `main` | Spotless, detekt, Android Lint, unit + Robolectric/screenshot tests, Kover coverage rule, module-dependency rules, debug APK (artifact) | < 15 min |
+| **Instrumented** (`instrumented.yml`) | Nightly, manual, and PRs touching `app`, `feature/editor`, `core/input`, `core/render` | Compose UI tests on a Gradle Managed Device (Pixel Tablet, API 34) | < 45 min |
+| **Release** (`release.yml`) | Push to `main` | release-please keeps the release PR up to date; when it is merged: full checks, signed **AAB**, AAB + R8 mapping attached to the GitHub Release, upload to Play **internal** track | — |
+| **Dependabot** (`dependabot.yml`) | Weekly | Grouped dependency and GitHub Actions update PRs | — |
+| **Nightly benchmarks + Firebase Test Lab** *(planned)* | Nightly | Macrobenchmarks compared with the previous night (> 10% regression opens an issue); real tablets on Test Lab | — |
+| **Promote** *(planned)* | Manual | internal → closed → open beta → production with staged rollout; until then, promote in Play Console | — |
 
-CI speed: Gradle build cache (GitHub Actions cache), configuration cache, only affected modules
-tested on PRs where possible, emulator snapshots cached.
+CI speed: Gradle build cache via `gradle/actions/setup-gradle` (only `main` writes it),
+configuration cache, `--continue` so one run reports every failure.
 
 ### 4.2 Signing & secrets
 
 - **Play App Signing**: Google holds the app signing key; we hold only the **upload key**.
-- Upload keystore and its passwords stored as **GitHub Actions encrypted secrets** in a
-  protected `release` environment that requires manual approval.
-- Play publishing via a Google Cloud service account (JSON key in the same environment), used
-  by **Gradle Play Publisher**.
+- Upload keystore and its passwords stored as **GitHub Actions secrets** in a protected
+  `release` environment that requires manual approval: `VF_UPLOAD_KEYSTORE_BASE64`,
+  `VF_UPLOAD_STORE_PASSWORD`, `VF_UPLOAD_KEY_ALIAS`, `VF_UPLOAD_KEY_PASSWORD`.
+- Play publishing via a Google Cloud service account (`PLAY_SERVICE_ACCOUNT_JSON` secret in the
+  same environment), used by the `r0adkll/upload-google-play` action. Uploading is switched on
+  by the `PLAY_UPLOAD_ENABLED=true` environment variable once the Play Console app exists.
 - No secrets in the repo; `local.properties` and keystores are git-ignored.
 
 ### 4.3 Build types
 
 | Build type | Purpose | Differences |
 |---|---|---|
-| `debug` | Development | App ID suffix `.debug` (installs next to release), debug tools menu, StrictMode, LeakCanary. |
-| `benchmark` | Macrobenchmark & Baseline Profiles | Release-like (R8, no debug tools), signed with debug key. |
+| `debug` | Development | App ID suffix `.debug` (installs next to release). Debug menu, StrictMode and LeakCanary *(planned)*. |
+| `benchmark` *(planned)* | Macrobenchmark & Baseline Profiles | Release-like (R8, no debug tools), signed with debug key. |
 | `release` | Play Store | R8 full mode, shrink resources, Baseline Profile, Crashlytics (opt-in). |
 
 No product flavors for free/pro: one build, features unlocked by Play Billing.
@@ -181,7 +191,8 @@ No product flavors for free/pro: one build, features unlocked by Play Billing.
 
 1. Merge features to `main` continuously (flags hide unfinished work).
 2. release-please's "Release vX.Y.Z" PR shows the changelog → review → merge.
-3. Tag triggers `release.yml` → build lands on the **internal** track automatically.
+3. Merging it tags the release; `release.yml` waits for approval of the `release` environment,
+   then builds and uploads to the **internal** track.
 4. Team tests on pen tablets using the release checklist (latency, palm rejection,
    handedness, export round-trip, file-format migration).
 5. Promote to **closed beta** → **open beta** → **production** with a staged rollout
@@ -209,7 +220,7 @@ Cadence target during beta: a release every 2 weeks.
 
 1. Install Android Studio (latest stable) and JDK 21.
 2. `git clone` → open the project → Gradle sync.
-3. `./gradlew spotlessApply detekt testDebugUnitTest` before pushing.
+3. `./gradlew spotlessApply detekt lintDebug test koverVerify` before pushing (see CONTRIBUTING.md).
 4. Run on a pen tablet or a tablet emulator (pen input can be emulated with mouse, but pen
    features must be checked on hardware).
 5. A **pen test kit** in the debug menu shows live pressure, tilt, hover distance, tool type,

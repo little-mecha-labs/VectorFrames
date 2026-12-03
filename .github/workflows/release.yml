@@ -1,0 +1,86 @@
+name: Release
+
+# release-please keeps a "Release vX.Y.Z" PR open from Conventional Commits on main.
+# Merging it creates the tag + GitHub Release, and the build job below ships it.
+# (Tags created with GITHUB_TOKEN don't trigger other workflows, so the build runs here.)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Build and upload release
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Protected environment: requires manual approval and holds the signing/Play secrets.
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VF_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::VF_UPLOAD_KEYSTORE_BASE64 is not set in the release environment"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "VF_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Full checks and signed release bundle
+        env:
+          VF_UPLOAD_STORE_PASSWORD: ${{ secrets.VF_UPLOAD_STORE_PASSWORD }}
+          VF_UPLOAD_KEY_ALIAS: ${{ secrets.VF_UPLOAD_KEY_ALIAS }}
+          VF_UPLOAD_KEY_PASSWORD: ${{ secrets.VF_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew spotlessCheck detekt lintRelease test koverVerify :app:bundleRelease
+
+      - name: Attach bundle and R8 mapping to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release upload "${{ needs.release-please.outputs.tag_name }}"
+          app/build/outputs/bundle/release/app-release.aab
+          app/build/outputs/mapping/release/mapping.txt
+          --clobber
+
+      - name: Upload to Google Play internal track
+        if: ${{ vars.PLAY_UPLOAD_ENABLED == 'true' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.littlemechalabs.vectorframes
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only; all UI is Compose (core:ui VectorFramesTheme). -->
+    <style name="Theme.VectorFrames" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <color name="window_background">#FFF2F2F2</color>
+    <color name="ic_launcher_background">#FF1E6BFF</color>
+</resources>

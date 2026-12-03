@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open a document\n2. Select the pen tool\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, pen and Android version
+      placeholder: "Galaxy Tab S9, S Pen, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → About
+    validations:
+      required: true
+  - type: dropdown
+    id: hand
+    attributes:
+      label: Handedness setting
+      options: ["Right-handed", "Left-handed"]

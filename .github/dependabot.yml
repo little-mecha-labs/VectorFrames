@@ -1,0 +1,41 @@
+# Weekly dependency updates (DEVELOPMENT.md §3.4). Versions live in gradle/libs.versions.toml.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build
+    groups:
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp*"
+      androidx-and-compose:
+        patterns:
+          - "androidx.*"
+          - "com.android.*"
+      testing:
+        patterns:
+          - "junit*"
+          - "org.junit*"
+          - "io.kotest*"
+          - "com.willowtreeapps.assertk*"
+          - "app.cash.turbine*"
+          - "org.robolectric*"
+          - "io.github.takahirom.roborazzi*"
+      quality:
+        patterns:
+          - "com.diffplug.spotless*"
+          - "io.gitlab.arturbosch.detekt*"
+          - "org.jetbrains.kotlinx.kover*"
+          - "com.pinterest.ktlint*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

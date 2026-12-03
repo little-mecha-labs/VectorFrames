@@ -1,0 +1,36 @@
+# Overrides on top of detekt's default rules (buildUponDefaultConfig = true).
+naming:
+  MatchingDeclarationName:
+    # ktlint's filename rule already covers this; detekt's version misfires on Compose files.
+    active: false
+  FunctionNaming:
+    # Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+complexity:
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 10
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    excludes: ['**/test/**', '**/androidTest/**']
+
+style:
+  MagicNumber:
+    # UI code is full of dp/sp values; geometry and model code stay strict.
+    # The wireframe kit is design data (sizes, colors).
+    excludes: ['**/test/**', '**/androidTest/**', '**/feature/**', '**/core/ui/**', '**/core/render/**', '**/library/wireframe/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  ReturnCount:
+    max: 3
+  ThrowsCount:
+    # File readers validate several conditions up front.
+    max: 4

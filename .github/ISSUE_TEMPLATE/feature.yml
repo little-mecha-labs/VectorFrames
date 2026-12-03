@@ -1,0 +1,21 @@
+name: Feature / requirement
+description: New feature or work on a requirement from docs/REQUIREMENTS.md
+labels: ["type:feature"]
+body:
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement ID(s)
+      description: From docs/REQUIREMENTS.md, e.g. VEC-05. Leave empty for a new idea.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: Describe the behaviour from the user's point of view, with the pen and touch interactions.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Acceptance criteria.
