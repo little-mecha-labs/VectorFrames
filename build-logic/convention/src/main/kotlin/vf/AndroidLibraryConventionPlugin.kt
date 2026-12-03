@@ -11,6 +11,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.library")
             extensions.configure<LibraryExtension> {
                 compileSdk = libs.version("compileSdk").toInt()
+            compileSdkMinor = libs.version("compileSdkMinor").toInt()
                 // Namespace follows the module path: :core:ui -> com.littlemechalabs.vectorframes.core.ui
                 namespace = "com.littlemechalabs.vectorframes" + path.replace(':', '.')
                 testOptions.targetSdk = libs.version("targetSdk").toInt()

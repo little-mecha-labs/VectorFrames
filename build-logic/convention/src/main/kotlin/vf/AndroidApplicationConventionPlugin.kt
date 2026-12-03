@@ -11,6 +11,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             extensions.configure<ApplicationExtension> {
                 compileSdk = libs.version("compileSdk").toInt()
+            compileSdkMinor = libs.version("compileSdkMinor").toInt()
                 defaultConfig.targetSdk = libs.version("targetSdk").toInt()
                 configureAndroidCommon(defaultConfig, compileOptions, lint, testOptions)
             }

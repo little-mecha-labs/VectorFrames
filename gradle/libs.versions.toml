@@ -2,11 +2,13 @@
 [versions]
 # Build
 agp = "9.5.2"
-kotlin = "2.5.0"
+kotlin = "2.4.21"
 ksp = "2.3.15"
 # SDK levels (see docs/DEVELOPMENT.md §1.1)
 minSdk = "29"
-compileSdk = "36"
+compileSdk = "37"
+# Compose BOM 2026.11 needs a minor SDK release (37.1).
+compileSdkMinor = "1"
 targetSdk = "36"
 jvmTarget = "17"
 javaToolchain = "21"
