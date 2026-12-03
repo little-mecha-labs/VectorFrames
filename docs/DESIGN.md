@@ -80,8 +80,9 @@ horizontally.
 ```
 
 - **Modifier strip** (left edge, ~64 dp, vertically centred for the thumb): Shift (constrain),
-  Alt (duplicate / from center), undo, redo, and two assignable buttons (★). Buttons are
-  *hold-to-apply*: hold Shift with the thumb while dragging with the pen.
+  Alt (duplicate / from center), undo, redo, and two assignable buttons (★). Shift and Alt
+  *latch*: tap to turn on, tap again to turn off (one hand stays free while the pen drags).
+  Holding a finger on the canvas gives the same modifiers temporarily (§4.1).
 - **Tool rail** sits next to the side panel on the pen side, so tool switching and property
   editing are short pen movements. The pen hand's palm lands on the canvas, not on the rail,
   because the rail is at the far edge.
@@ -377,11 +378,11 @@ Each format change ships a migration `vN → vN+1`; old files always open.
 
 ## 9. Roadmap
 
-| Phase | Scope |
-|---|---|
-| **M0 — Foundations** (weeks 1–3) | Project setup, modules, document model (with vector networks), commands/undo, basic renderer, finger pan/zoom/rotate canvas, pen/touch input router with palm rejection. |
-| **M1 — Draw** (weeks 4–8) | Low-latency ink, hover, radial menu, modifier strip, handedness; select/transform, shapes, Bézier pen, node editing with loupe, pencil, shape recognition, text, fills/strokes, color picker, layers panel. |
-| **M2 — Wireframe** (weeks 9–12) | Frames + device presets, snapping/smart guides, wireframe kit, icon library, align/distribute. |
-| **M3 — Ship MVP** (weeks 13–16) | Home screen, autosave, `.vframes`, PNG/SVG/PDF export, SVG/image import, polish, beta on Play Store. |
-| **v1.0** | Components & instances, auto layout, constraints, booleans, effects, prototyping & present mode, version history, keyboard/mouse, VectorDrawable export, monetization. |
-| **v2** | Variants, design tokens, cloud sync, collaboration, code export, shareable prototype links. |
+| Phase | Scope | Status (Dec 2026) |
+|---|---|---|
+| **M0 — Foundations** (weeks 1–3) | Project setup, modules, document model (with vector networks), commands/undo, basic renderer, finger pan/zoom/rotate canvas, pen/touch input router with palm rejection. | **Done** (benchmark module still to add) |
+| **M1 — Draw** (weeks 4–8) | Low-latency ink, hover, radial menu, modifier strip, handedness; select/transform, shapes, Bézier pen, node editing with loupe, pencil, shape recognition, text, fills/strokes, color picker, layers panel. | **In progress**: hover highlight, modifier strip, handedness, select/move, rectangle/ellipse/frame, eraser done |
+| **M2 — Wireframe** (weeks 9–12) | Frames + device presets, snapping/smart guides, wireframe kit, icon library, align/distribute. | — |
+| **M3 — Ship MVP** (weeks 13–16) | Home screen, autosave, `.vframes`, PNG/SVG/PDF export, SVG/image import, polish, beta on Play Store. | — |
+| **v1.0** | Components & instances, auto layout, constraints, booleans, effects, prototyping & present mode, version history, keyboard/mouse, VectorDrawable export, monetization. | — |
+| **v2** | Variants, design tokens, cloud sync, collaboration, code export, shareable prototype links. | — |
