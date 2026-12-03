@@ -57,6 +57,9 @@ or desktop tool.
 | CAN-06 | Snap to grid / pixel / points / guides, each toggleable. | P0 |
 | CAN-07 | Mini-map / navigator for large canvases. | P2 |
 | CAN-08 | Outline (wireframe) view mode that hides fills/strokes. | P1 |
+| CAN-09 | Spacing handles: drag items in an evenly spaced selection to reorder them; drag the gap handle to change all gaps at once. | P1 |
+| CAN-10 | Sections: large labelled regions on the canvas to organize frames (e.g. "Onboarding flow"), movable as a unit. | P1 |
+| CAN-11 | Command palette: search and run any action or tool by name. | P1 |
 
 ### 3.3 Drawing tools (vector)
 
@@ -72,6 +75,15 @@ or desktop tool.
 | VEC-08 | Text tool: point and area text, font family/weight/size, line height, letter spacing, alignment, convert to outlines. | P0 |
 | VEC-09 | Pressure-sensitive variable-width strokes (stylus). | P2 |
 | VEC-10 | Knife / scissors tool to cut paths. | P2 |
+| VEC-11 | **Vector networks**: path model allows a node to connect to more than two segments. Model support is P0 (decided in M0); editing UI for branching paths is P1. | P0 / P1 |
+| VEC-12 | Ellipse arcs: start/sweep angle and inner radius handles (pie, donut, ring segments). | P1 |
+| VEC-13 | Corner smoothing (continuous "squircle" corners) on rectangles and path corners. | P1 |
+| VEC-14 | Lasso selection of individual path points. | P1 |
+| VEC-15 | Shape builder: drag across overlapping shapes to merge regions or remove them. | P2 |
+| VEC-16 | Bend tool (drag a segment to curve it) and paint bucket (fill closed regions of a vector network). | P2 |
+| VEC-17 | Brushes: stretch and scatter brushes applied to strokes, including textured brushes. | P2 |
+| VEC-18 | Multi-edit: edit points of several selected paths at once. | P2 |
+| VEC-19 | Text on a path. | P2 |
 
 ### 3.4 Styling
 
@@ -82,8 +94,14 @@ or desktop tool.
 | STY-03 | Opacity per layer and per fill; blend modes. | P0 / P1 |
 | STY-04 | Effects: drop shadow, inner shadow, layer blur. | P1 |
 | STY-05 | Color picker: HSB wheel, hex input, eyedropper, document colors, saved swatches. | P0 |
-| STY-06 | Shared styles (color, text, effect) that update everywhere when edited. | P1 |
+| STY-06 | Shared styles (color, text, effect, layout grid) that update everywhere when edited. | P1 |
 | STY-07 | Design tokens/variables (colors, numbers) with light/dark modes. | P2 |
+| STY-08 | Angular (conic) and diamond gradients. | P1 |
+| STY-09 | Multiple strokes per layer; per-side stroke widths on rectangles/frames. | P1 |
+| STY-10 | Background blur (blur what is behind a layer). | P1 |
+| STY-11 | Pattern fills (tile any layer as a fill). | P2 |
+| STY-12 | Extra effects: progressive blur, noise, texture, glass. | P2 |
+| STY-13 | Display P3 wide-gamut color, alongside sRGB, per document. | P2 |
 
 ### 3.5 Objects, layers & organization
 
@@ -98,6 +116,8 @@ or desktop tool.
 | OBJ-07 | Masks (clip by shape). | P1 |
 | OBJ-08 | Copy/paste, duplicate, paste in place, copy/paste style. | P0 |
 | OBJ-09 | Undo/redo unlimited within session, persisted at least 100 steps; two-finger tap = undo, three-finger tap = redo. | P0 |
+| OBJ-10 | Scale tool: resize a layer and scale its stroke widths, corner radii, effects and text proportionally. | P1 |
+| OBJ-11 | Alpha and luminance masks (in addition to shape-outline masks in OBJ-07). | P1 |
 
 ### 3.6 Wireframing
 
@@ -113,6 +133,13 @@ or desktop tool.
 | WF-08 | Lorem ipsum / placeholder data fill for text and images. | P1 |
 | WF-09 | Icon library (open-licence set, e.g. Material Symbols) searchable and insertable as vectors. | P0 |
 | WF-10 | Sticky notes and annotation callouts for comments on wireframes. | P1 |
+| WF-11 | Auto layout extras: wrap to next line, min/max width and height, absolute-positioned children, automatic ("space between") gap, stroke included in layout, baseline alignment. | P1 |
+| WF-12 | Component properties: boolean (show/hide), text, instance swap and variant properties, editable from the inspector on each instance. | P1 |
+| WF-13 | Nested instances: expose nested components' properties on the parent instance; preferred values for instance swap. | P1 |
+| WF-14 | Grid auto layout: rows/columns with cells spanning several tracks. | P2 |
+| WF-15 | Responsive preview: resize a frame and see constraints/auto layout respond, with breakpoint presets. | P2 |
+| WF-16 | Slots: designated areas inside a component that accept any content per instance. | P2 |
+| WF-17 | Design lint: flag layers that don't use shared styles, components or variables, and suggest the matching one. | P2 |
 
 ### 3.7 Prototyping & flows
 
@@ -123,6 +150,11 @@ or desktop tool.
 | PRO-03 | Present mode: full-screen clickable prototype on device. | P1 |
 | PRO-04 | Flow view: auto-drawn arrows between linked frames. | P1 |
 | PRO-05 | Share prototype as a web link. | P2 |
+| PRO-06 | Overlays (open/close/swap, position, background dim) and "scroll to" actions. | P1 |
+| PRO-07 | Scrolling frames (vertical/horizontal overflow) and fixed elements (e.g. sticky app bar) in present mode. | P1 |
+| PRO-08 | Smart-animate transition: matching layers between frames animate position, size, color and opacity; easing curves incl. spring. | P1 |
+| PRO-09 | More triggers: drag, while pressing, after delay, hover/mouse enter-leave (mouse/stylus hover), keyboard key. | P2 |
+| PRO-10 | Interactive components: state changes (e.g. checkbox on/off) defined once in the component and working in every instance. | P2 |
 
 ### 3.8 Import & export
 
@@ -158,6 +190,49 @@ or desktop tool.
 | ACC-02 | Optional account + cloud sync across devices. | P2 |
 | ACC-03 | Freemium: free tier (limited documents or export formats TBD) + one-time "Pro" unlock or subscription via Google Play Billing. | P1 (decision open) |
 
+### 3.11 Typography
+
+| ID | Requirement | Pri |
+|---|---|---|
+| TXT-01 | Font sources: device fonts, downloadable Google Fonts catalogue (on demand), import TTF/OTF into a document. | P1 |
+| TXT-02 | Variable font axes (weight, width, slant, custom axes) as sliders. | P1 |
+| TXT-03 | OpenType features: ligatures, tabular/old-style numbers, stylistic sets, small caps, fractions. | P1 |
+| TXT-04 | Text formatting: case (upper/lower/title), underline/strikethrough, bulleted and numbered lists, hyperlinks, mixed styles inside one text layer. | P1 |
+| TXT-05 | Truncation: maximum lines with ellipsis for fixed-size text boxes. | P1 |
+| TXT-06 | Find and replace text across the document; spell check using the system spell checker. | P1 |
+| TXT-07 | Vertical trim: size text boxes from cap height to baseline instead of full line height. | P2 |
+
+### 3.12 Images
+
+| ID | Requirement | Pri |
+|---|---|---|
+| IMG-01 | Crop images in place, with fill / fit / crop / tile modes. | P1 |
+| IMG-02 | Image adjustments: exposure, contrast, saturation, temperature, tint, highlights, shadows. | P1 |
+| IMG-03 | Remove image background (on-device ML, no upload). | P2 |
+| IMG-04 | Upscale low-resolution images. | P2 |
+
+### 3.13 Developer handoff
+
+| ID | Requirement | Pri |
+|---|---|---|
+| DEV-01 | Annotations and measurements: pin notes and spacing measurements to layers for developers; included in PDF export. | P1 |
+| DEV-02 | Inspect mode: read-only view that shows sizes, spacing, colors, fonts and assets of any selected layer. | P2 |
+| DEV-03 | Copy as code: CSS and Jetpack Compose snippets for a selected layer (see open question 4). | P2 |
+
+### 3.14 AI-assisted features
+
+All AI features are optional, clearly labelled, and run on-device where possible; anything that
+needs a server requires explicit opt-in (see NFR-08).
+
+| ID | Requirement | Pri |
+|---|---|---|
+| AI-01 | Rename layers automatically from their content (e.g. "Login button", "Avatar"). | P2 |
+| AI-02 | Fill placeholder content with realistic text; rewrite, shorten or translate selected text. | P2 |
+| AI-03 | Generate an image or icon from a text description; edit part of an image. | P2 |
+| AI-04 | Visual search: find assets, icons and components by description or by a sketch/image. | P2 |
+| AI-05 | Auto-wire a prototype: suggest links between frames from button labels. | P2 |
+| AI-06 | Generate a first-draft wireframe from a text prompt using the built-in wireframe kit. | P2 |
+
 ## 4. Non-functional requirements
 
 | ID | Requirement |
@@ -187,6 +262,7 @@ The MVP is everything marked **P0**:
 6. Device frame presets, built-in wireframe kit, icon library
 7. Export PNG/JPG/SVG/PDF, import SVG and images, native `.vframes` format
 8. Touch-only on phones, stylus basics on tablets
+9. A path model that supports vector networks (VEC-11), even if the branching-path editing UI comes in v1.0
 
 ## 6. Success metrics
 
