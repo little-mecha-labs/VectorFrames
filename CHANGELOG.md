@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/little-mecha-labs/VectorFrames/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+
+### Features
+
+* Bézier pen tool, point editing and filled closed paths ([e6f6bd8](https://github.com/little-mecha-labs/VectorFrames/commit/e6f6bd8e91fee1db870248604c25d676fd519240))
+* pencil with curve smoothing and hold-to-snap shape recognition ([c6228ec](https://github.com/little-mecha-labs/VectorFrames/commit/c6228ecfa4cdead3780d2a449fe706442adbf11e))
+
 ## [0.1.0](https://github.com/little-mecha-labs/VectorFrames/compare/v0.1.0...v0.1.0) (2026-12-03)
 
 
