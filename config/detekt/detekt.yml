@@ -19,6 +19,8 @@ complexity:
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     excludes: ['**/test/**', '**/androidTest/**']
+    # Input and tool state machines have many small private steps.
+    thresholdInClasses: 16
 
 style:
   MagicNumber:
