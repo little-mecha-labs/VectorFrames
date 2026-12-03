@@ -34,7 +34,7 @@ jobs:
     # Protected environment: requires manual approval and holds the signing/Play secrets.
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
