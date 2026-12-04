@@ -7,6 +7,8 @@ data class DocumentSummary(
     val id: String,
     val name: String,
     val modifiedAtMillis: Long,
+    /** The document itself, for drawing the thumbnail; null when not loaded. */
+    val preview: Document? = null,
 )
 
 /**

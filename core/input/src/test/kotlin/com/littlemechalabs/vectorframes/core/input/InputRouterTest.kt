@@ -190,4 +190,14 @@ class InputRouterTest {
         assertThat(recorder.viewports).isEmpty()
         assertThat(router.modifiers).isEqualTo(Modifiers(alt = true))
     }
+
+    @Test
+    fun fingers_left_down_after_a_stroke_can_pan_again() {
+        router.down(finger(1, 0.0, 0.0))
+        router.down(finger(2, 100.0, 0.0))
+        router.down(pen(500.0, 100.0, 5))
+        router.up(pen(500.0, 100.0, 10))
+        router.move(listOf(finger(1, 20.0, 0.0, 20), finger(2, 120.0, 0.0, 20)))
+        assertThat(recorder.viewports.last().toScreen(Vec2.Zero)).isEqualTo(Vec2(20.0, 0.0))
+    }
 }

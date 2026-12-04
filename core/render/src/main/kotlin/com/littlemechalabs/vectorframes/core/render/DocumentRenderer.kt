@@ -6,7 +6,9 @@ import android.graphics.Path
 import android.graphics.RectF
 import com.littlemechalabs.vectorframes.core.geometry.Affine
 import com.littlemechalabs.vectorframes.core.geometry.CubicBezier
+import com.littlemechalabs.vectorframes.core.geometry.Rect
 import com.littlemechalabs.vectorframes.core.geometry.VectorNetwork
+import com.littlemechalabs.vectorframes.core.geometry.Viewport
 import com.littlemechalabs.vectorframes.core.model.ContainerNode
 import com.littlemechalabs.vectorframes.core.model.Document
 import com.littlemechalabs.vectorframes.core.model.FrameNode
@@ -17,6 +19,7 @@ import com.littlemechalabs.vectorframes.core.model.PathNode
 import com.littlemechalabs.vectorframes.core.model.ShapeNode
 import com.littlemechalabs.vectorframes.core.model.ShapeSpec
 import com.littlemechalabs.vectorframes.core.model.TextNode
+import com.littlemechalabs.vectorframes.core.model.worldBounds
 import android.graphics.Paint as AndroidPaint
 import com.littlemechalabs.vectorframes.core.model.Paint as VfPaint
 
@@ -40,6 +43,24 @@ class DocumentRenderer {
         val page = document.pages.getOrNull(pageIndex) ?: return
         canvas.drawColor(page.background.argb.toInt())
         page.children.forEach { drawNode(canvas, document, it) }
+    }
+
+    /** Draws the first page scaled to fit a [width]×[height] area (home-screen thumbnails, DOC-01). */
+    fun drawThumbnail(
+        canvas: Canvas,
+        document: Document,
+        width: Float,
+        height: Float,
+        padding: Float,
+    ) {
+        val page = document.pages.firstOrNull() ?: return
+        canvas.drawColor(page.background.argb.toInt())
+        val bounds = page.children.mapNotNull(document::worldBounds).reduceOrNull(Rect::union) ?: return
+        val viewport = Viewport.fit(bounds, width.toDouble(), height.toDouble(), padding.toDouble())
+        val save = canvas.save()
+        canvas.concat(viewport.transform.toMatrix(Matrix()))
+        drawPage(canvas, document)
+        canvas.restoreToCount(save)
     }
 
     private fun drawNode(

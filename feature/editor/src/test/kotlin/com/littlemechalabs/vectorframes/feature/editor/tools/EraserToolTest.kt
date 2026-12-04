@@ -45,4 +45,25 @@ class EraserToolTest {
         tool.onPen(pen(Phase.Cancel, 50.0, 50.0), context)
         assertThat(tool.onPen(pen(Phase.Up, 150.0, 500.0), context).selection).isEqualTo(setOf(a.id, b.id))
     }
+
+    @Test
+    fun crossing_a_frame_background_erases_only_what_is_inside_the_stroke() {
+        val frame =
+            com.littlemechalabs.vectorframes.core.model
+                .FrameNode(NodeId("f"), "Phone", 1000.0, 1000.0)
+        val inside =
+            ShapeNode(NodeId("in"), "In", ShapeSpec.Rectangle(50.0, 50.0), transform = Affine.translate(100.0, 100.0))
+        val framed =
+            Document.blank().let { d ->
+                val page = Document.Parent.OfPage(d.pages.first().id)
+                AddNode(inside, Document.Parent.OfNode(frame.id)).apply(AddNode(frame, page).apply(d))
+            }
+        val frameContext = ToolContext(framed, framed.pages.first().id, emptySet(), tolerance = 0.0)
+        val tool = EraserTool()
+        tool.onPen(pen(Phase.Down, 500.0, 500.0), frameContext)
+        tool.onPen(pen(Phase.Move, 120.0, 120.0), frameContext)
+        val result = tool.onPen(pen(Phase.Up, 800.0, 800.0), frameContext).commit!!.apply(framed)
+        assertThat(result.node(frame.id) != null).isEqualTo(true)
+        assertThat(result.node(inside.id)).isNull()
+    }
 }

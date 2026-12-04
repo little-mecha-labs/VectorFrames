@@ -1,6 +1,7 @@
 package com.littlemechalabs.vectorframes.feature.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,16 +34,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.littlemechalabs.vectorframes.core.geometry.Vec2
 import com.littlemechalabs.vectorframes.core.geometry.Viewport
 import com.littlemechalabs.vectorframes.core.input.InputListener
 import com.littlemechalabs.vectorframes.core.input.Modifiers
 import com.littlemechalabs.vectorframes.core.input.PenEvent
-import com.littlemechalabs.vectorframes.core.model.Document
+import com.littlemechalabs.vectorframes.core.model.NodeId
 import com.littlemechalabs.vectorframes.core.render.DocumentCanvasView
 import com.littlemechalabs.vectorframes.core.ui.Handedness
 import com.littlemechalabs.vectorframes.core.ui.LocalHandedness
 import com.littlemechalabs.vectorframes.core.ui.VectorFramesColors
+import com.littlemechalabs.vectorframes.feature.editor.tools.layerRows
 import com.littlemechalabs.vectorframes.library.wireframe.WireframeItem
 
 data class EditorActions(
@@ -53,10 +57,15 @@ data class EditorActions(
     val onInsert: (WireframeItem) -> Unit = {},
     val onPen: (PenEvent) -> Unit = {},
     val onHover: (Vec2?) -> Unit = {},
-    /** Zoom and the hit slop in screen pixels, so tools can keep pen precision constant. */
-    val onViewportChanged: (zoom: Double, slopPx: Double) -> Unit = { _, _ -> },
+    /** Zoom, the hit slop in screen pixels and the page point at the canvas centre. */
+    val onViewportChanged: (zoom: Double, slopPx: Double, center: Vec2) -> Unit = { _, _, _ -> },
     val onToggleShift: () -> Unit = {},
     val onToggleAlt: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onSelectLayer: (NodeId) -> Unit = {},
+    val onToggleFingerDrawing: () -> Unit = {},
+    /** Save any pending autosave right away (leaving the editor, app going to background). */
+    val onFlush: () -> Unit = {},
 )
 
 /**
@@ -71,6 +80,8 @@ fun EditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val rightHanded = LocalHandedness.current == Handedness.Right
+    val currentActions by rememberUpdatedState(actions)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { currentActions.onFlush() }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TopBar(state, actions)
         HorizontalDivider()
@@ -80,7 +91,7 @@ fun EditorScreen(
                     { ModifierStrip(state.stripModifiers, actions) },
                     { DocumentCanvas(state, actions, rightHanded, Modifier.weight(1f)) },
                     { ToolRail(state.tool, actions.onSelectTool) },
-                    { SidePanel(state.document, actions.onInsert) },
+                    { SidePanel(state, actions) },
                 )
             (if (rightHanded) panes else panes.reversed()).forEach { pane -> pane(this) }
         }
@@ -96,12 +107,27 @@ private fun TopBar(
         Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = actions.onBack) { Text("←") }
+        TextButton(
+            onClick = {
+                actions.onFlush()
+                actions.onBack()
+            },
+        ) { Text("←") }
         Text(
             state.document?.name ?: state.error ?: "Loading…",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
+        TextButton(
+            onClick = actions.onToggleFingerDrawing,
+            modifier = Modifier.semantics { selected = state.fingerDrawing },
+        ) {
+            Text(
+                if (state.fingerDrawing) "✋ Finger draws: on" else "✋ Finger draws: off",
+                color = if (state.fingerDrawing) VectorFramesColors.Selection else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        TextButton(onClick = actions.onDelete, enabled = state.selection.isNotEmpty()) { Text("Delete") }
         TextButton(onClick = actions.onUndo, enabled = state.canUndo) { Text("Undo") }
         TextButton(onClick = actions.onRedo, enabled = state.canRedo) { Text("Redo") }
     }
@@ -161,18 +187,17 @@ private fun DocumentCanvas(
     Box(modifier.fillMaxHeight().testTag("canvas")) {
         AndroidView(
             factory = { context ->
-                DocumentCanvasView(context).apply {
-                    listener =
+                DocumentCanvasView(context).also { view ->
+                    view.listener =
                         object : InputListener {
                             override fun onPen(event: PenEvent) = currentActions.onPen(event)
 
                             override fun onHover(document: Vec2?) = currentActions.onHover(document)
 
-                            override fun onViewportChanged(viewport: Viewport) =
-                                currentActions.onViewportChanged(
-                                    viewport.zoom,
-                                    slopPx,
-                                )
+                            override fun onViewportChanged(viewport: Viewport) {
+                                val center = viewport.toDocument(Vec2(view.width / 2.0, view.height / 2.0))
+                                currentActions.onViewportChanged(viewport.zoom, slopPx, center)
+                            }
 
                             override fun onUndoGesture() = currentActions.onUndo()
 
@@ -185,6 +210,7 @@ private fun DocumentCanvas(
                 view.overlay = state.overlay
                 view.stripModifiers = state.stripModifiers
                 view.rightHanded = rightHanded
+                view.fingerDrawing = state.fingerDrawing
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -205,15 +231,22 @@ private fun ToolRail(
                 val isSelected = tool == selected
                 TextButton(
                     onClick = { onSelect(tool) },
+                    enabled = tool.available,
                     modifier =
                         Modifier.size(56.dp).semantics {
-                            contentDescription = "${tool.label} (${tool.shortcut})"
+                            val hint = if (tool.available) tool.shortcut.toString() else "coming soon"
+                            contentDescription = "${tool.label} ($hint)"
                             this.selected = isSelected
                         },
                 ) {
                     Text(
                         tool.glyph,
-                        color = if (isSelected) VectorFramesColors.Selection else MaterialTheme.colorScheme.onSurface,
+                        color =
+                            when {
+                                isSelected -> VectorFramesColors.Selection
+                                tool.available -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+                            },
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
@@ -224,8 +257,8 @@ private fun ToolRail(
 
 @Composable
 private fun SidePanel(
-    document: Document?,
-    onInsert: (WireframeItem) -> Unit,
+    state: EditorUiState,
+    actions: EditorActions,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -234,18 +267,33 @@ private fun SidePanel(
         Column(Modifier.padding(16.dp)) {
             Text("Wireframe kit", style = MaterialTheme.typography.titleSmall)
             WireframeItem.entries.forEach { item ->
-                OutlinedButton(onClick = { onInsert(item) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                OutlinedButton(
+                    onClick = { actions.onInsert(item) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) {
                     Text(item.displayName)
                 }
             }
             Spacer(Modifier.height(24.dp))
             Text("Layers", style = MaterialTheme.typography.titleSmall)
-            val page = document?.pages?.firstOrNull()
-            LazyColumn {
-                items(page?.children.orEmpty(), key = { it.value }) { id ->
-                    Text(document?.node(id)?.name.orEmpty(), modifier = Modifier.padding(vertical = 6.dp))
+            val rows = state.document?.layerRows().orEmpty()
+            LazyColumn(Modifier.testTag("layers")) {
+                items(rows, key = { it.id.value }) { row ->
+                    val selected = row.id in state.selection
+                    Text(
+                        row.name,
+                        color = if (selected) VectorFramesColors.Selection else MaterialTheme.colorScheme.onSurface,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { actions.onSelectLayer(row.id) }
+                                .padding(start = (LAYER_INDENT * row.depth).dp, top = 6.dp, bottom = 6.dp),
+                    )
                 }
             }
         }
     }
 }
+
+private const val LAYER_INDENT = 16
+private const val DISABLED_ALPHA = 0.38f

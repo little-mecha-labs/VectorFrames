@@ -96,3 +96,43 @@ class MoveHelpersTest {
         assertThat(scaledFrame.parentWorldTransform(frameId)).isEqualTo(Affine.Identity)
     }
 }
+
+class PreciseHitTest {
+    private val pageId = PageId("p")
+    private val curve =
+        PathNode(
+            NodeId("curve"),
+            "Curve",
+            com.littlemechalabs.vectorframes.core.geometry.VectorNetwork.polyline(
+                listOf(Vec2(0.0, 0.0), Vec2(100.0, 100.0)),
+            ),
+        )
+    private val circle =
+        ShapeNode(NodeId("circle"), "Circle", ShapeSpec.Ellipse(100.0, 100.0), transform = Affine.translate(200.0, 0.0))
+    private val frame = FrameNode(NodeId("frame"), "Frame", 1000.0, 1000.0)
+    private val doc =
+        listOf(
+            AddNode(frame, Document.Parent.OfPage(pageId)),
+            AddNode(curve, Document.Parent.OfNode(frame.id)),
+            AddNode(circle, Document.Parent.OfNode(frame.id)),
+        ).fold(Document(name = "d", pages = listOf(Page(pageId, "Page")))) { d, c -> c.apply(d) }
+
+    @Test
+    fun `open paths are hit near their stroke, not anywhere in their box`() {
+        assertThat(doc.hitTest(pageId, Vec2(50.0, 52.0), tolerance = 4.0)).isEqualTo(curve.id)
+        // Inside the path's bounding box but far from the line: the frame behind is hit instead.
+        assertThat(doc.hitTest(pageId, Vec2(90.0, 10.0), tolerance = 4.0)).isEqualTo(frame.id)
+    }
+
+    @Test
+    fun `ellipses are hit inside the ellipse, not in the box corners`() {
+        assertThat(doc.hitTest(pageId, Vec2(250.0, 50.0))).isEqualTo(circle.id)
+        assertThat(doc.hitTest(pageId, Vec2(203.0, 3.0))).isEqualTo(frame.id)
+    }
+
+    @Test
+    fun `frame backgrounds can be excluded`() {
+        assertThat(doc.hitTest(pageId, Vec2(500.0, 500.0), frameArea = false)).isNull()
+        assertThat(doc.hitTest(pageId, Vec2(250.0, 50.0), frameArea = false)).isEqualTo(circle.id)
+    }
+}

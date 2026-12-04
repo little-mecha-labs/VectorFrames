@@ -1,5 +1,6 @@
 package com.littlemechalabs.vectorframes.feature.home
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.littlemechalabs.vectorframes.core.data.DocumentSummary
+import com.littlemechalabs.vectorframes.core.model.Document
+import com.littlemechalabs.vectorframes.core.render.DocumentRenderer
 import com.littlemechalabs.vectorframes.core.ui.VectorFramesTheme
 import java.text.DateFormat
 import java.util.Date
@@ -88,7 +96,12 @@ private fun DocumentGrid(
                         .aspectRatio(4f / 3f)
                         .padding(12.dp),
                 ) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceVariant) {}
+                    val preview = doc.preview
+                    if (preview != null) {
+                        DocumentThumbnail(preview, Modifier.fillMaxSize())
+                    } else {
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceVariant) {}
+                    }
                 }
                 Column(Modifier.padding(12.dp)) {
                     Text(doc.name, style = MaterialTheme.typography.titleMedium)
@@ -102,6 +115,21 @@ private fun DocumentGrid(
                     )
                 }
             }
+        }
+    }
+}
+
+/** The first page, scaled to fit the card (DOC-01). */
+@Composable
+private fun DocumentThumbnail(
+    document: Document,
+    modifier: Modifier,
+) {
+    val renderer = remember { DocumentRenderer() }
+    val padding = with(LocalDensity.current) { 8.dp.toPx() }
+    Canvas(modifier.clipToBounds()) {
+        drawIntoCanvas { canvas ->
+            renderer.drawThumbnail(canvas.nativeCanvas, document, size.width, size.height, padding)
         }
     }
 }

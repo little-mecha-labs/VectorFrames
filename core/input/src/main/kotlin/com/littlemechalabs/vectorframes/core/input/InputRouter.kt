@@ -122,6 +122,8 @@ class InputRouter(
                 notePen(sample)
                 emitPen(if (cancelled) PenEvent.Phase.Cancel else PenEvent.Phase.Up, listOf(penPoint(sample)))
                 penId = null
+                // Fingers still resting on the screen go back to steering the canvas.
+                if (fingers.size >= 2) startGesture()
             }
 
             id in fingers -> {

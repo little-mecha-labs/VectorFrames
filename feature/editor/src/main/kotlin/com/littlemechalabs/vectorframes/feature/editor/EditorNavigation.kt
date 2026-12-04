@@ -30,6 +30,10 @@ fun NavGraphBuilder.editorScreen(onBack: () -> Unit) {
                     onViewportChanged = viewModel::onViewportChanged,
                     onToggleShift = viewModel::toggleStripShift,
                     onToggleAlt = viewModel::toggleStripAlt,
+                    onDelete = viewModel::deleteSelection,
+                    onSelectLayer = viewModel::select,
+                    onToggleFingerDrawing = viewModel::toggleFingerDrawing,
+                    onFlush = viewModel::flushPendingSave,
                 ),
         )
     }

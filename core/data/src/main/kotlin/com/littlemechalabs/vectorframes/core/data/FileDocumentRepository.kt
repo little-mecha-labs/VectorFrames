@@ -24,7 +24,7 @@ class FileDocumentRepository(
                 .mapNotNull { file ->
                     runCatching {
                         val doc = file.inputStream().use { VframesFile.read(it) }
-                        DocumentSummary(file.nameWithoutExtension, doc.name, file.lastModified())
+                        DocumentSummary(file.nameWithoutExtension, doc.name, file.lastModified(), preview = doc)
                     }.getOrNull()
                 }.sortedByDescending { it.modifiedAtMillis }
         }

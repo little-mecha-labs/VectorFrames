@@ -8,12 +8,17 @@ import com.littlemechalabs.vectorframes.core.data.DocumentRepository
 import com.littlemechalabs.vectorframes.core.geometry.Vec2
 import com.littlemechalabs.vectorframes.core.input.Modifiers
 import com.littlemechalabs.vectorframes.core.input.PenEvent
+import com.littlemechalabs.vectorframes.core.model.Batch
 import com.littlemechalabs.vectorframes.core.model.Command
 import com.littlemechalabs.vectorframes.core.model.Document
 import com.littlemechalabs.vectorframes.core.model.DocumentStore
+import com.littlemechalabs.vectorframes.core.model.FrameNode
 import com.littlemechalabs.vectorframes.core.model.NodeId
+import com.littlemechalabs.vectorframes.core.model.RemoveNode
+import com.littlemechalabs.vectorframes.core.model.frameAt
 import com.littlemechalabs.vectorframes.core.model.hitTest
 import com.littlemechalabs.vectorframes.core.model.worldCorners
+import com.littlemechalabs.vectorframes.core.model.worldTransform
 import com.littlemechalabs.vectorframes.core.render.CanvasOverlay
 import com.littlemechalabs.vectorframes.feature.editor.tools.DirectSelectTool
 import com.littlemechalabs.vectorframes.feature.editor.tools.EraserTool
@@ -27,7 +32,10 @@ import com.littlemechalabs.vectorframes.feature.editor.tools.ToolController
 import com.littlemechalabs.vectorframes.feature.editor.tools.pathPoints
 import com.littlemechalabs.vectorframes.library.wireframe.WireframeItem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,11 +51,15 @@ data class EditorUiState(
     val selection: Set<NodeId> = emptySet(),
     val overlay: CanvasOverlay = CanvasOverlay(),
     val stripModifiers: Modifiers = Modifiers.None,
+    /** Finger-only fallback (INP-14): one finger draws like the pen. */
+    val fingerDrawing: Boolean = false,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val error: String? = null,
 )
 
+// The editor's single entry point for the UI: one small function per user action.
+@Suppress("TooManyFunctions")
 @HiltViewModel
 class EditorViewModel
     @Inject
@@ -64,6 +76,10 @@ class EditorViewModel
         private var pending: Command? = null
         private var hover: NodeId? = null
         private var tolerance = DEFAULT_TOLERANCE
+        private var visibleCenter: Vec2? = null
+
+        /** Saves started when leaving the editor must outlive this ViewModel (DOC-04). */
+        private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         private val eraser = EraserTool()
         private val controllers: Map<Tool, ToolController> =
@@ -89,6 +105,7 @@ class EditorViewModel
         }
 
         fun selectTool(tool: Tool) {
+            if (!tool.available) return
             // Finish multi-stroke work (an open pen path) before switching.
             val finished = context()?.let { controllers[state.value.tool]?.finish(it) }
             finished?.selection?.let { selection -> mutableState.update { it.copy(selection = selection) } }
@@ -135,12 +152,47 @@ class EditorViewModel
             }
         }
 
-        /** Keeps the pen hit slop constant on screen: [slopPx] screen pixels at the current [zoom]. */
+        /**
+         * Keeps the pen hit slop constant on screen ([slopPx] screen pixels at [zoom]) and remembers
+         * the page point at the centre of the canvas, where kit items are inserted.
+         */
         fun onViewportChanged(
             zoom: Double,
             slopPx: Double,
+            center: Vec2? = null,
         ) {
             tolerance = slopPx / zoom
+            if (center != null) visibleCenter = center
+        }
+
+        fun toggleFingerDrawing() = mutableState.update { it.copy(fingerDrawing = !it.fingerDrawing) }
+
+        /** Selects a layer from the layers panel (OBJ-05). */
+        fun select(id: NodeId) {
+            if (store?.document?.value?.node(id) == null) return
+            mutableState.update { it.copy(selection = setOf(id)) }
+            publish()
+        }
+
+        /** Deletes the selection as one undo step. */
+        fun deleteSelection() {
+            val selection = state.value.selection
+            if (selection.isEmpty()) return
+            execute(Batch("Delete", selection.map(::RemoveNode)))
+        }
+
+        /** Saves now if an autosave is waiting; call when the editor is left or the app is backgrounded. */
+        fun flushPendingSave() {
+            val job = pendingSave ?: return
+            if (!job.isActive) return
+            job.cancel()
+            val document = store?.document?.value ?: return
+            saveScope.launch { repository.save(documentId, document) }
+        }
+
+        override fun onCleared() {
+            flushPendingSave()
+            super.onCleared()
         }
 
         fun toggleStripShift() =
@@ -169,11 +221,22 @@ class EditorViewModel
             if (store?.redo() == true) afterHistoryChange()
         }
 
-        /** Inserts a wireframe kit item on the current page (placement follows the pen in M2). */
+        /**
+         * Inserts a wireframe kit item centred in the visible canvas, inside the frame there if any,
+         * and selects it. (Placing with the pen comes in M2.)
+         */
         fun insert(item: WireframeItem) {
             val doc = store?.document?.value ?: return
-            val page = Document.Parent.OfPage(doc.pages.first().id)
-            execute(item.insert(page, Vec2(INSERT_OFFSET, INSERT_OFFSET)))
+            val pageId = doc.pages.first().id
+            val center = visibleCenter ?: Vec2(INSERT_OFFSET, INSERT_OFFSET)
+            val topLeft = center - Vec2(item.width / 2, item.height / 2)
+            val frame = doc.frameAt(pageId, center)
+            val parent = frame?.let { Document.Parent.OfNode(it) } ?: Document.Parent.OfPage(pageId)
+            val position = frame?.let { doc.worldTransform(it).inverse()?.apply(topLeft) } ?: topLeft
+            // The group is the last id the kit asks for.
+            var groupId: NodeId? = null
+            execute(item.insert(parent, position) { NodeId.random().also { groupId = it } })
+            groupId?.let(::select)
         }
 
         private fun context(): ToolContext? {
@@ -212,11 +275,23 @@ class EditorViewModel
             // Point editing shows the selected path's points and handles (VEC-03).
             val editing = selection.singleOrNull()?.takeIf { tool == Tool.Node }
             val (points, handles) = editing?.let(document::pathPoints) ?: (emptyList<Vec2>() to emptyList())
+            val frames =
+                document.pages
+                    .first()
+                    .children
+                    .filter { document.node(it) is FrameNode }
             return CanvasOverlay(
                 selection = selection.map(document::worldCorners),
                 hover = hovered?.let(document::worldCorners),
                 points = points,
                 handles = handles.map { it.anchor to it.position },
+                labels =
+                    frames.mapNotNull { id ->
+                        document.worldCorners(id).firstOrNull()?.let {
+                            it to
+                                document.node(id)!!.name
+                        }
+                    },
             )
         }
 

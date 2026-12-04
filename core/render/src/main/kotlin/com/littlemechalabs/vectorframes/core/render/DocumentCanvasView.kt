@@ -6,6 +6,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import com.littlemechalabs.vectorframes.core.geometry.Rect
@@ -28,6 +29,8 @@ data class CanvasOverlay(
     val points: List<Vec2> = emptyList(),
     /** Bézier handles as (anchor, handle end) pairs. */
     val handles: List<Pair<Vec2, Vec2>> = emptyList(),
+    /** Frame names, drawn just above each frame's top-left corner (page coordinates). */
+    val labels: List<Pair<Vec2, String>> = emptyList(),
 )
 
 /**
@@ -54,7 +57,11 @@ class DocumentCanvasView
                             PEN_EXCLUSION_DP * density,
                     ),
             )
-        private val adapter = MotionEventAdapter(router)
+
+        /** Finger-only fallback (INP-14): a single finger draws like the pen. */
+        var fingerDrawing: Boolean = false
+
+        private val adapter = MotionEventAdapter(router) { fingerDrawing }
         private val renderer = DocumentRenderer()
         private val matrix = Matrix()
         private val outline = Path()
@@ -66,6 +73,12 @@ class DocumentCanvasView
             }
         private val hoverPaint = Paint(selectionPaint).apply { strokeWidth = HOVER_STROKE_DP * density }
         private val pointFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = POINT_FILL_COLOR }
+        private val labelPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = LABEL_COLOR
+                textSize =
+                    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SP, resources.displayMetrics)
+            }
         private var fitted = false
 
         var document: Document? = null
@@ -144,6 +157,10 @@ class DocumentCanvasView
             canvas.concat(viewport.transform.toMatrix(matrix))
             renderer.drawPage(canvas, doc)
             canvas.restoreToCount(save)
+            overlay.labels.forEach { (anchor, text) ->
+                val screen = viewport.toScreen(anchor)
+                canvas.drawText(text, screen.x.toFloat(), screen.y.toFloat() - LABEL_GAP_DP * density, labelPaint)
+            }
             overlay.hover?.let { drawQuad(canvas, it, hoverPaint) }
             overlay.selection.forEach { drawQuad(canvas, it, selectionPaint) }
             drawPathPoints(canvas)
@@ -236,6 +253,9 @@ class DocumentCanvasView
             const val HOVER_STROKE_DP = 1f
             const val SELECTION_COLOR = 0xFF1E6BFF.toInt()
             const val POINT_FILL_COLOR = 0xFFFFFFFF.toInt()
+            const val LABEL_COLOR = 0xFF707070.toInt()
+            const val LABEL_TEXT_SP = 12f
+            const val LABEL_GAP_DP = 6f
             const val POINT_RADIUS_DP = 4f
             const val HANDLE_RADIUS_DP = 3.5f
         }

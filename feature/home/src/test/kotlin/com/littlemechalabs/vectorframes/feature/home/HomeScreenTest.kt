@@ -25,9 +25,25 @@ class HomeScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val withContent =
+        com.littlemechalabs.vectorframes.library.wireframe.WireframeItem.Button.let { item ->
+            val blank =
+                com.littlemechalabs.vectorframes.core.model.Document
+                    .blank("Onboarding flow")
+            val page =
+                com.littlemechalabs.vectorframes.core.model.Document.Parent
+                    .OfPage(blank.pages.first().id)
+            item
+                .insert(
+                    page,
+                    com.littlemechalabs.vectorframes.core.geometry
+                        .Vec2(10.0, 10.0),
+                ).apply(blank)
+        }
+
     private val documents =
         listOf(
-            DocumentSummary("a", "Onboarding flow", 0L),
+            DocumentSummary("a", "Onboarding flow", 0L, preview = withContent),
             DocumentSummary("b", "App icons", 0L),
         )
 

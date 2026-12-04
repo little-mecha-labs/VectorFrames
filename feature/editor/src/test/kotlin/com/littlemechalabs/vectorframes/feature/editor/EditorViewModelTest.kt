@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -142,5 +143,96 @@ class EditorViewModelTest {
                 viewModel.state.value.document!!
                     .nodes,
             ).isEmpty()
+        }
+
+    private fun loadedViewModel(repository: FakeRepository = FakeRepository()) =
+        EditorViewModel(SavedStateHandle(mapOf("documentId" to "doc1")), repository)
+
+    @Test
+    fun delete_removes_the_selection_as_one_step() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            advanceUntilIdle()
+            viewModel.selectTool(Tool.Rectangle)
+            viewModel.onPen(pen(PenEvent.Phase.Down, 0.0, 0.0))
+            viewModel.onPen(pen(PenEvent.Phase.Up, 50.0, 50.0))
+            viewModel.deleteSelection()
+            assertThat(
+                viewModel.state.value.document!!
+                    .nodes,
+            ).isEmpty()
+            assertThat(viewModel.state.value.selection).isEmpty()
+            viewModel.undo()
+            assertThat(
+                viewModel.state.value.document!!
+                    .nodes,
+            ).hasSize(1)
+        }
+
+    @Test
+    fun kit_items_go_to_the_visible_centre_inside_the_frame_there_and_are_selected() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            advanceUntilIdle()
+            viewModel.selectTool(Tool.Frame)
+            viewModel.onPen(pen(PenEvent.Phase.Down, 1000.0, 0.0))
+            viewModel.onPen(pen(PenEvent.Phase.Up, 1360.0, 800.0))
+            viewModel.onViewportChanged(zoom = 1.0, slopPx = 8.0, center = Vec2(1180.0, 400.0))
+
+            viewModel.insert(com.littlemechalabs.vectorframes.library.wireframe.WireframeItem.Button)
+            val state = viewModel.state.value
+            val group = state.selection.single()
+            val doc = state.document!!
+            val frameId =
+                doc.pages
+                    .first()
+                    .children
+                    .single()
+            assertThat(doc.parentOf(group)).isEqualTo(Document.Parent.OfNode(frameId))
+            // Button is 120×48: centred at (180, 400) inside the frame.
+            assertThat(doc.node(group)!!.transform.tx).isEqualTo(120.0)
+            assertThat(doc.node(group)!!.transform.ty).isEqualTo(376.0)
+        }
+
+    @Test
+    fun leaving_the_editor_saves_immediately_instead_of_waiting() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val viewModel = loadedViewModel(repository)
+            advanceUntilIdle()
+            viewModel.selectTool(Tool.Ellipse)
+            viewModel.onPen(pen(PenEvent.Phase.Down, 0.0, 0.0))
+            viewModel.onPen(pen(PenEvent.Phase.Up, 50.0, 50.0))
+            viewModel.flushPendingSave()
+            runCurrent()
+            assertThat(repository.saves).isEqualTo(1)
+            // The cancelled timer doesn't save a second time.
+            advanceTimeBy(5_000)
+            assertThat(repository.saves).isEqualTo(1)
+        }
+
+    @Test
+    fun layers_select_and_unbuilt_tools_are_ignored() =
+        runTest(dispatcher) {
+            val viewModel = loadedViewModel()
+            advanceUntilIdle()
+            viewModel.selectTool(Tool.Rectangle)
+            viewModel.onPen(pen(PenEvent.Phase.Down, 0.0, 0.0))
+            viewModel.onPen(pen(PenEvent.Phase.Up, 50.0, 50.0))
+            val id =
+                viewModel.state.value.document!!
+                    .nodes.keys
+                    .single()
+            viewModel.selectTool(Tool.Select)
+            viewModel.onPen(pen(PenEvent.Phase.Down, 500.0, 500.0))
+            viewModel.onPen(pen(PenEvent.Phase.Up, 500.0, 500.0))
+            assertThat(viewModel.state.value.selection).isEmpty()
+            viewModel.select(id)
+            assertThat(viewModel.state.value.selection).isEqualTo(setOf(id))
+
+            viewModel.selectTool(Tool.Text)
+            assertThat(viewModel.state.value.tool).isEqualTo(Tool.Select)
+            viewModel.toggleFingerDrawing()
+            assertThat(viewModel.state.value.fingerDrawing).isTrue()
         }
 }

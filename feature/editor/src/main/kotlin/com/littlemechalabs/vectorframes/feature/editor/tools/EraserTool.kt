@@ -9,6 +9,7 @@ import com.littlemechalabs.vectorframes.core.model.hitTest
 /**
  * Eraser (INP-05): every node the pen crosses during one stroke is deleted, as one undo step.
  * Used for the eraser tool and for the pen's eraser end whatever tool is active.
+ * Frames are only erased through their content, never by crossing their empty background.
  * Cutting path segments with Alt comes with path editing in M1.
  */
 class EraserTool : ToolController {
@@ -26,7 +27,7 @@ class EraserTool : ToolController {
         // Hit-test against the document as already erased, so the stroke reaches nodes underneath.
         var working = command()?.apply(context.document) ?: context.document
         for (point in event.points) {
-            val hit = working.hitTest(context.pageId, point.document, context.tolerance) ?: continue
+            val hit = working.hitTest(context.pageId, point.document, context.tolerance, frameArea = false) ?: continue
             erased += hit
             working = RemoveNode(hit).apply(working)
         }

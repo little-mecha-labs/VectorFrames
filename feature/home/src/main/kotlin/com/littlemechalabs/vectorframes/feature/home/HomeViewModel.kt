@@ -25,10 +25,6 @@ class HomeViewModel
         private val mutableState = MutableStateFlow(HomeUiState())
         val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
 
-        init {
-            refresh()
-        }
-
         fun refresh() {
             viewModelScope.launch {
                 mutableState.value = HomeUiState(loading = false, documents = repository.list())
