@@ -158,7 +158,7 @@ There are four separate things with versions:
 |---|---|---|---|
 | **PR check** (`.github/workflows/pr.yml`) | Every pull request and push to `main` | Spotless, detekt, Android Lint, unit + Robolectric/screenshot tests, Kover coverage rule, module-dependency rules, debug APK (artifact) | < 15 min |
 | **Instrumented** (`instrumented.yml`) | Nightly, manual, and PRs touching `app`, `feature/editor`, `core/input`, `core/render` | Compose UI tests on a Gradle Managed Device (Pixel Tablet, API 34) | < 45 min |
-| **Release** (`release.yml`) | Push to `main` | release-please keeps the release PR up to date; when it is merged: full checks, signed **AAB**, AAB + R8 mapping attached to the GitHub Release, upload to Play **internal** track | — |
+| **Release** (`release.yml`) | Push to `main` | release-please keeps the release PR up to date; when it is merged: full checks, signed **AAB** and R8-optimized, signed **APK** (for direct install), both + R8 mapping attached to the GitHub Release, upload to Play **internal** track. Can also be run manually with a tag to rebuild an existing release's assets | — |
 | **Dependabot** (`dependabot.yml`) | Weekly | Grouped dependency and GitHub Actions update PRs | — |
 | **Nightly benchmarks + Firebase Test Lab** *(planned)* | Nightly | Macrobenchmarks compared with the previous night (> 10% regression opens an issue); real tablets on Test Lab | — |
 | **Promote** *(planned)* | Manual | internal → closed → open beta → production with staged rollout; until then, promote in Play Console | — |

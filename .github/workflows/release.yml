@@ -3,10 +3,16 @@ name: Release
 # release-please keeps a "Release vX.Y.Z" PR open from Conventional Commits on main.
 # Merging it creates the tag + GitHub Release, and the build job below ships it.
 # (Tags created with GITHUB_TOKEN don't trigger other workflows, so the build runs here.)
+# Run it manually with a tag to (re)build the assets of an existing release.
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build assets for (e.g. v0.2.0)"
+        required: true
 
 permissions:
   contents: write
@@ -14,6 +20,7 @@ permissions:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
@@ -28,15 +35,19 @@ jobs:
   build:
     name: Build and upload release
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: >-
+      !cancelled() &&
+      (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Protected environment: requires manual approval and holds the signing/Play secrets.
     environment: release
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: ${{ env.TAG }}
 
       - uses: actions/setup-java@v6
         with:
@@ -58,21 +69,35 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           echo "VF_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Full checks and signed release bundle
+      - name: Full checks, signed release bundle and optimized APK
         env:
           VF_UPLOAD_STORE_PASSWORD: ${{ secrets.VF_UPLOAD_STORE_PASSWORD }}
           VF_UPLOAD_KEY_ALIAS: ${{ secrets.VF_UPLOAD_KEY_ALIAS }}
           VF_UPLOAD_KEY_PASSWORD: ${{ secrets.VF_UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew spotlessCheck detekt lintRelease test koverVerify :app:bundleRelease
+        run: >
+          ./gradlew spotlessCheck detekt lintRelease test koverVerify
+          :app:bundleRelease :app:assembleRelease
 
-      - name: Attach bundle and R8 mapping to the GitHub Release
+      - name: Verify APK signature and collect assets
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/vectorframes-$TAG.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/vectorframes-$TAG.aab"
+          cp app/build/outputs/mapping/release/mapping.txt "dist/mapping-$TAG.txt"
+          ls -l dist
+          {
+            echo "### Release assets for $TAG"
+            echo '| File | Size |'
+            echo '|---|---|'
+            for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach APK, bundle and R8 mapping to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release upload "${{ needs.release-please.outputs.tag_name }}"
-          app/build/outputs/bundle/release/app-release.aab
-          app/build/outputs/mapping/release/mapping.txt
-          --clobber
+        run: gh release upload "$TAG" dist/* --clobber
 
       - name: Upload to Google Play internal track
         if: ${{ vars.PLAY_UPLOAD_ENABLED == 'true' }}

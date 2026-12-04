@@ -68,6 +68,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    // The encrypted dependency report is for Google Play: keep it in bundles, drop it from APKs.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
 }
 
 dependencies {
