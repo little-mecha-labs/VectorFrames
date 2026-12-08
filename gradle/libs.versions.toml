@@ -19,7 +19,7 @@ androidx-lifecycle = "2.11.1"
 androidx-navigation = "2.10.2"
 androidx-test-ext = "1.3.0"
 androidx-test-runner = "1.7.0"
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 # Kotlin libraries
 coroutines = "1.11.0"
 serialization = "1.13.0"
